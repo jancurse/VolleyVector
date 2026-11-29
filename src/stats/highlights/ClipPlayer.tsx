@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import { Pause, Play, Repeat, RotateCcw, RotateCw, SkipBack, SkipForward } from "lucide-react";
 
 import { Button } from "../../ui/Button";
+import { FileButton } from "../../ui/FileButton";
 import { Field } from "../../ui/Field";
 import { IconButton } from "../../ui/IconButton";
 import { Input } from "../../ui/Input";
@@ -29,9 +30,14 @@ import type { Player, PlayerStage } from "../usePlayer";
 
 type ClipPlayerProps = {
   player: Player;
-  ytHostRef: PlayerStage["ytHostRef"];
+  stage: PlayerStage;
   /** The clip playing, its place in the list, and what it shows. */
   clip: Clip | undefined;
+  /** Whether the clip has a video to play. */
+  playable: boolean;
+  /** The video file loaded for the clip's set, and how to load one; absent for a set with a YouTube link. */
+  localName: string | undefined;
+  onLocalFile: ((file: File) => void) | undefined;
   index: number;
   count: number;
   label: string;
@@ -56,8 +62,11 @@ type ClipPlayerProps = {
 /** The highlights' video with what is playing, a seek bar over the clip, and the playback controls. */
 export function ClipPlayer({
   player,
-  ytHostRef,
+  stage: { videoRef, videoEvents, ytHostRef },
   clip,
+  playable,
+  localName,
+  onLocalFile,
   index,
   count,
   label,
@@ -79,7 +88,8 @@ export function ClipPlayer({
   const { getTime, source } = player;
   const [time, setTime] = useState(0);
   const first = clip?.actions[0];
-  const playable = !!clip?.videoId;
+  // A 90°-rotated 16:9 video must shrink to fit inside the 16:9 frame.
+  const transform = `rotate(${rotation}deg) scale(${rotation % 180 === 0 ? 1 : 9 / 16})`;
 
   // Only the seek bar follows the playhead, so the clip list does not render five times a second.
   useEffect(() => {
@@ -94,21 +104,32 @@ export function ClipPlayer({
     <section className={cx(VIDEO_PANEL, fill && TRACKER_PANE_FILL)} aria-label="Video">
       <div className={fill ? VIDEO_STAGE_FILL : VIDEO_STAGE}>
         <div className={fill ? VIDEO_FRAME_FILL : VIDEO_FRAME}>
+          {source?.type === "file" && (
+            <video
+              ref={videoRef}
+              {...videoEvents}
+              src={source.url}
+              className="h-full w-full"
+              style={{ transform }}
+              onClick={player.toggle}
+            />
+          )}
           <div
             ref={ytHostRef}
-            className={source ? "h-full w-full" : "hidden"}
-            // A 90°-rotated 16:9 video must shrink to fit inside the 16:9 frame.
-            style={{ transform: `rotate(${rotation}deg) scale(${rotation % 180 === 0 ? 1 : 9 / 16})` }}
+            className={source?.type === "youtube" ? "h-full w-full" : "hidden"}
+            style={{ transform }}
           />
           {/* Shield the iframe: if it ever gets focus it swallows every keyboard shortcut. */}
-          {source && <div className="absolute inset-0 cursor-pointer" onClick={player.toggle} />}
+          {source?.type === "youtube" && <div className="absolute inset-0 cursor-pointer" onClick={player.toggle} />}
         </div>
         {!source && !clip && <p className={cx(VIDEO_STAGE_NOTE, "absolute")}>Pick filters, then press Play all</p>}
       </div>
 
       <div className="flex flex-none flex-col gap-2 px-3 pb-3">
         <div className="flex min-h-5 flex-wrap items-baseline justify-between gap-x-3 text-sm">
-          {clip && !playable && <p className="m-0 text-danger">This set has no YouTube link.</p>}
+          {clip && !playable && (
+            <p className="m-0 text-danger">This set has no YouTube link. Load its video from this computer.</p>
+          )}
           {first && playable && (
             <>
               <p className="m-0 min-w-0 truncate font-semibold">{label}</p>
@@ -168,6 +189,15 @@ export function ClipPlayer({
             <Kbd>]</Kbd>
           </span>
           <span className="flex-1" />
+          {onLocalFile && (
+            <FileButton
+              accept="video/*"
+              title="A video file of this set, kept only while the page is open"
+              onFiles={([file]) => onLocalFile(file)}
+            >
+              {localName ?? "Load local video"}
+            </FileButton>
+          )}
           <Popover
             ariaLabel="Padding"
             align="end"
