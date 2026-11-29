@@ -130,7 +130,17 @@ describe("StatsPage", () => {
     await userEvent.click(clips.getByRole("button", { name: /Suki · Receive/ }));
 
     expect(clips.getAllByRole("listitem")[1]).toHaveAttribute("aria-current", "true");
-    expect(screen.getByText("This set has no YouTube link.")).toBeInTheDocument();
+    expect(screen.getByText(/This set has no YouTube link/)).toBeInTheDocument();
+
+    URL.createObjectURL = vi.fn(() => "blob:set2");
+    await userEvent.upload(
+      screen.getByLabelText("Load local video"),
+      new File([""], "set2.mp4", { type: "video/mp4" })
+    );
+
+    expect(screen.queryByText(/This set has no YouTube link/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Clip 2 of 2/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "set2.mp4" })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Clear all" }));
     await userEvent.click(screen.getByRole("button", { name: "Action" }));

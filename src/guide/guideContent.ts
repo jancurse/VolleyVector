@@ -556,7 +556,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
       },
     ],
     tips: [
-      "Record from a YouTube video if you can. Highlights and the video links in the report only work with YouTube.",
+      "Record from a YouTube video if you can. The report's video links only work with YouTube, and the highlights need a local video loaded again every time you open them.",
       "Set the starting line-up before you record. Playing time, plus/minus, and the server suggestion all depend on it.",
     ],
     related: ["record", "read-stats"],
@@ -1034,7 +1034,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
       "With nothing chosen, **Play all** plays every touch of every set.",
       "A filter shows what you picked. Press the cross beside it to clear it, or **Clear all**.",
       "In **Games**, a match picks all of its sets. Press a set under it to pick only that one.",
-      "A set recorded from a local video file has no clips. It needs a YouTube link.",
+      "For a set with no YouTube link, press one of its clips, then **Load local video** under the video and pick the file. The app forgets the file when you leave the page.",
       "**Rotate the video** turns a video that was filmed sideways.",
       "The line at the left of a clip is in your colour when you won the rally and in the opponent's when you lost it.",
     ],

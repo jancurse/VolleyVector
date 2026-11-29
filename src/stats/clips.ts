@@ -216,6 +216,9 @@ export function highlightRallies(set: ReportSet, index = 0): RallySummary[] {
   });
 }
 
+/** The set a clip comes from, as `setKey` builds it. */
+export const clipSetKey = (clip: Clip): string => setKey(clip.actions[0].match, clip.actions[0].set);
+
 /** Identifies the rally an action or rally summary belongs to. */
 export const rallyKey = (r: { match: string; set: string; rally: number }) => `${r.match}|${r.set}|${r.rally}`;
 

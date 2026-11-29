@@ -4,7 +4,15 @@ import { Maximize2, Minimize2, PanelBottom, PanelRight } from "lucide-react";
 
 import { IconButton } from "../../ui/IconButton";
 import { HL_STACK, TRACKER_BAR, TRACKER_WORKSPACE } from "../../ui/styles";
-import { buildClips, clipLabel, filterActions, highlightActions, highlightRallies, rallyKey } from "../clips";
+import {
+  buildClips,
+  clipLabel,
+  clipSetKey,
+  filterActions,
+  highlightActions,
+  highlightRallies,
+  rallyKey,
+} from "../clips";
 import type { Clip, Selection } from "../clips";
 import { RATES } from "../tracker/VideoPanel";
 import type { ReportSet } from "../types";
@@ -29,7 +37,10 @@ type HighlightsProps = {
   onFocus?: (focus: boolean) => void;
 };
 
-/** Plays the moments matching a filter from several sets, one clip after another, in one YouTube player. */
+/**
+ * Plays the moments matching a filter from several sets, one clip after another, in one player: from each set's
+ * YouTube link, or from a video file loaded here for a set without one. The files last only while the page is open.
+ */
 export default function Highlights({
   sets,
   selection,
@@ -39,7 +50,7 @@ export default function Highlights({
   focus = false,
   onFocus,
 }: HighlightsProps): JSX.Element {
-  const [player, { ytHostRef }] = usePlayer(null, false);
+  const [player, stage] = usePlayer(null, false);
   const actions = useMemo(() => sets.flatMap((s, i) => highlightActions(s, i)), [sets]);
   const rallies = useMemo(
     () => new Map(sets.flatMap((s, i) => highlightRallies(s, i)).map((r) => [rallyKey(r), r])),
@@ -47,6 +58,9 @@ export default function Highlights({
   );
   const [padding, setPadding] = useState({ before: 3, after: 3 });
   const [current, setCurrent] = useState(-1);
+  const [files, setFiles] = useState<Record<string, File>>({});
+  // The video in the player, as `videoKey` names it.
+  const [loaded, setLoaded] = useState<string | null>(null);
   const [rotations, setRotations] = useState<Record<string, number>>({});
   const [rate, setRate] = useState(1);
   const [loop, setLoop] = useState(false);
@@ -66,9 +80,11 @@ export default function Highlights({
     setCurrent(-1);
   }
 
-  const videoId = player.source?.type === "youtube" ? player.source.id : null;
-  const rotation = (videoId && rotations[videoId]) || 0;
+  const rotation = (loaded && rotations[loaded]) || 0;
   const clip = clips[current];
+
+  const videoKey = (c: Clip): string | null =>
+    c.videoId ? `yt:${c.videoId}` : files[clipSetKey(c)] ? `file:${clipSetKey(c)}` : null;
 
   const flipPlace = () => {
     const next = place === "beside" ? "below" : "beside";
@@ -101,22 +117,37 @@ export default function Highlights({
 
     setCurrent(i);
 
-    if (!next.videoId) return;
+    const key = videoKey(next);
 
-    if (next.videoId === videoId && player.duration) {
+    if (!key) return;
+
+    if (key === loaded && player.duration) {
       player.seek(next.start);
       player.play();
     } else {
       pending.current = next;
-      if (next.videoId !== videoId) player.loadYoutube(next.videoId);
+      if (key === loaded) return;
+      setLoaded(key);
+      if (next.videoId) player.loadYoutube(next.videoId);
+      else player.loadFile(files[clipSetKey(next)]);
     }
+  };
+
+  // A file for the playing clip's set plays that clip from it, and every other clip of the set after.
+  const loadLocal = (file: File) => {
+    if (!clip) return;
+
+    setFiles((old) => ({ ...old, [clipSetKey(clip)]: file }));
+    pending.current = clip;
+    setLoaded(`file:${clipSetKey(clip)}`);
+    player.loadFile(file);
   };
 
   // Start the waiting clip once its video has loaded, at the speed the last one played.
   const startPending = useEffectEvent(() => {
     const clipToStart = pending.current;
 
-    if (!clipToStart || !player.duration || clipToStart.videoId !== videoId) return;
+    if (!clipToStart || !player.duration || videoKey(clipToStart) !== loaded) return;
 
     pending.current = null;
     player.seek(clipToStart.start);
@@ -124,7 +155,7 @@ export default function Highlights({
     player.play();
   });
 
-  useEffect(() => startPending(), [player.duration, videoId]);
+  useEffect(() => startPending(), [player.duration, loaded]);
 
   // When the playhead passes the end of this clip, play it again or move on, checked while playing.
   const advance = useEffectEvent(() => {
@@ -153,7 +184,7 @@ export default function Highlights({
   const next = () => playClip(current + 1);
 
   const replay = () => {
-    if (!clip?.videoId) return;
+    if (!clip || !videoKey(clip)) return;
 
     player.seek(clip.start);
     player.play();
@@ -198,14 +229,17 @@ export default function Highlights({
   const video = (
     <ClipPlayer
       player={player}
-      ytHostRef={ytHostRef}
+      stage={stage}
       clip={clip}
+      playable={!!clip && !!videoKey(clip)}
+      localName={clip && files[clipSetKey(clip)]?.name}
+      onLocalFile={clip && !clip.videoId ? loadLocal : undefined}
       index={current}
       count={clips.length}
       label={clip ? clipLabel(clip, rallies) : ""}
       fill={panes}
       rotation={rotation}
-      onRotate={() => videoId && setRotations((r) => ({ ...r, [videoId]: (rotation + 90) % 360 }))}
+      onRotate={() => loaded && setRotations((r) => ({ ...r, [loaded]: (rotation + 90) % 360 }))}
       onToggle={toggle}
       onPrev={prev}
       onNext={next}
