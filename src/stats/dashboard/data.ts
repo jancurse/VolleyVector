@@ -88,7 +88,7 @@ const GRADES: Record<Exclude<Action, "misc">, Record<string, [string, number]>> 
     Net: ["Error", 3],
   },
   receive: { "Dig 2-3": ["In system", 1], "Dig 0-1": ["Out of system", 2], Error: ["Error", 3] },
-  set: { On: ["On", 1], Off: ["Off", 2], Error: ["Error", 3] },
+  set: { On: ["On", 1], Off: ["Off", 2], Error: ["Error", 3], Handling: ["Error", 3] },
   tip: { "Over (pt)": ["Successful", 0], "Over (def)": ["Defended", 2] },
   attack: {
     Kill: ["Kill", 0],
@@ -100,6 +100,7 @@ const GRADES: Record<Exclude<Action, "misc">, Record<string, [string, number]>> 
     "Blocked, kill": ["Blocked", 3],
     Out: ["Error", 3],
     Net: ["Error", 3],
+    Handling: ["Error", 3],
   },
   block: { Kill: ["Kill", 0], Touch: ["Touch", 1], Tooled: ["Error", 3], Net: ["Error", 3] },
   defense: { "Dig 2-3": ["In system", 1], "Dig 0-1": ["Out of system", 2], Error: ["Error", 3] },
@@ -112,6 +113,7 @@ const GRADES: Record<Exclude<Action, "misc">, Record<string, [string, number]>> 
     "Blocked, kill": ["Blocked", 3],
     Out: ["Error", 3],
     Net: ["Error", 3],
+    Handling: ["Error", 3],
   },
 };
 
@@ -149,7 +151,7 @@ const SCORES: Partial<Record<Action, ScoreDef>> = {
     kind: "eff",
     formula: "(kills − errors − blocked) ÷ attacks",
     pos: ["Kill", "Block tool"],
-    neg: ["Out", "Net", "Blocked, kill"],
+    neg: ["Out", "Net", "Handling", "Blocked, kill"],
   },
   block: { posName: "Kill blocks", name: "Kill blocks", kind: "count", formula: "blocks scored", pos: ["Kill"] },
   defense: {

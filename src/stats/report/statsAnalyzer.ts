@@ -32,7 +32,9 @@ export function getFilteredDataframes(stats: Stat[]) {
   const teamFilter = getTeamStats(stats);
 
   // Filter out errors for zone-based analysis
-  const df_no_errors = teamFilter.filter((s) => s.zone !== "0" && !["error", "net", "out"].includes(s.result));
+  const df_no_errors = teamFilter.filter(
+    (s) => s.zone !== "0" && !["error", "handling", "net", "out"].includes(s.result)
+  );
 
   return {
     df: stats,

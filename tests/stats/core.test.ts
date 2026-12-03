@@ -323,6 +323,43 @@ describe("freeball results", () => {
   });
 });
 
+describe("handling errors", () => {
+  test.each(["set", "attack", "freeball"] as const)(
+    "a %s lost to a lift or double contact skips the zone, loses the rally, and grades as an error",
+    (skill) => {
+      expect(resultsFor(skill).map((r) => r.id)).toContain("handling");
+      expect(resultsFor(skill, true).map((r) => r.id)).toContain("handling");
+      expect(setField(newDraft(0, "Mira", skill), "result", "handling").zone).toBe("0");
+
+      const { touches } = matchTables([
+        { meta: emptyData().meta, rallies: deriveRallies([touch(1, "Mira", skill, "handling", "0")], meta) },
+      ]);
+
+      expect(touches.map((t) => [t.result, t.grade, t.level, t.outcome])).toEqual([["Handling", "Error", 3, "error"]]);
+    }
+  );
+
+  test("a tip lost to handling counts against hitting %", () => {
+    const { touches } = matchTables([
+      {
+        meta: emptyData().meta,
+        rallies: deriveRallies(
+          [
+            { ...(touch(1, "Sian", "attack", "kill") as Touch), type: "tip" },
+            { ...(touch(20, "Sian", "attack", "handling", "0") as Touch), type: "tip" },
+          ],
+          meta
+        ),
+      },
+    ]);
+
+    expect(skillSummary(touches).find((r) => r.set === ALL && r.player === ALL && r.skill === "attack")).toMatchObject({
+      attempts: 2,
+      score: 0,
+    });
+  });
+});
+
 describe("zones", () => {
   test.each([
     { stat: "serve", result: "ace", side: "theirs", zero: "N/A", hint: "Where the serve went" },
