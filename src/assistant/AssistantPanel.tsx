@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { JSX } from "react";
-import { ArrowUp, ChevronRight, MapPin, RotateCcw, X } from "lucide-react";
-
-import { BrandMark } from "../shell/BrandMark";
+import { ArrowUp, Bot, ChevronRight, MapPin, RotateCcw, X } from "lucide-react";
 import type { Crumb } from "../shell/breadcrumb";
 import { FloatingPanel } from "../ui/FloatingPanel";
 import { IconButton } from "../ui/IconButton";
@@ -57,7 +55,7 @@ export function AssistantPanel({
     <FloatingPanel open={open} onClose={onClose} label="Ask VolleyVector">
       <header className="flex flex-none flex-col gap-1 border-b border-border px-4 pt-3 pb-2.5">
         <div className="flex items-center gap-2">
-          <BrandMark size={18} />
+          <Bot size={18} className="text-accent" aria-hidden="true" />
           <h2 className="m-0 flex-1 font-display text-display-xs font-bold text-text">Ask VolleyVector</h2>
           {turns.length > 0 && (
             <IconButton variant="plain" size="sm" aria-label="New conversation" onClick={reset}>

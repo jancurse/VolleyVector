@@ -1,14 +1,22 @@
 import type { JSX } from "react";
+import { Bot } from "lucide-react";
 
-import { BrandMark } from "../shell/BrandMark";
-import { Button } from "../ui/Button";
+import { IconButton } from "../ui/IconButton";
 
 // The top bar's way into the assistant, on every page of the signed-in app.
 export function AskButton({ open, onToggle }: { open: boolean; onToggle: () => void }): JSX.Element {
   return (
-    <Button variant="ghost" size="sm" aria-expanded={open} aria-haspopup="dialog" onClick={onToggle}>
-      <BrandMark size={14} />
-      Ask
-    </Button>
+    <IconButton
+      variant="plain"
+      aria-label="Ask"
+      tooltip="Ask VolleyVector"
+      tooltipSide="bottom"
+      aria-expanded={open}
+      aria-haspopup="dialog"
+      className={open ? "text-accent" : undefined}
+      onClick={onToggle}
+    >
+      <Bot size={22} aria-hidden="true" />
+    </IconButton>
   );
 }
