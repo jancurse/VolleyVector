@@ -288,7 +288,7 @@ export function GameSets({
                   {canEdit && (
                     <>
                       <Button
-                        variant="text"
+                        variant="ghost"
                         onClick={() => onOpen(s.id)}
                         aria-label={`Record stats for set ${s.setNumber}`}
                       >
@@ -319,7 +319,7 @@ export function GameSets({
                 </TableCell>
                 <TableCell className="text-right">
                   <Button
-                    variant="text"
+                    variant="ghost"
                     onClick={() => onOpen(id)}
                     aria-label={`Record stats for set ${backup.data.meta.setNumber}`}
                   >
