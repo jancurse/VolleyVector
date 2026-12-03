@@ -90,7 +90,6 @@ The board-creator skill writes bundle JSON to the gitignored `drafts/` folder. T
 ### Testing
 
 - `npm run test` runs the Vitest suite once. It is fast and Docker-free: it runs against an in-memory Supabase fake, and CI runs it on every PR.
-- After changing the user guide, refresh the assistant's copy of it with `npx vitest run -u tests/guide/guideMarkdown.test.ts`; the suite fails while it is stale.
 - `npm run test:rls` runs the row-level-security regression test (`supabase/tests/rls_policies_test.sql`). It builds a fresh, isolated database from the current branch's migrations and seed (the `dev:migrate` stack), runs the SQL test inside it, tears it down, and reports pass or fail. Building from the branch (not the shared stack, which holds main's schema) is the point: it verifies this branch's policies, functions, and migrations before they merge. It needs Docker and is deliberately kept out of `npm run test` so the Vitest suite stays fast. It is the same check CI runs, so a local pass means a CI pass.
 
 ### Deployment and the database pipeline

@@ -41,7 +41,9 @@ export function AssistantPanel({
     if (open) field.current?.focus();
   }, [open]);
 
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [turns, answer, error]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [turns, answer, error]);
 
   const send = async (text: string) => {
     const q = text.trim();

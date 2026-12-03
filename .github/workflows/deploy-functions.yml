@@ -46,6 +46,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # ask-guide answers from a copy of the user guide that is generated here, never committed, so the deployed
+      # copy always matches the guide on this commit.
+      - name: Generate the assistant's guide
+        run: node scripts/generate-assistant-guide.ts
+
       # The CLI bundles each function in the edge-runtime image, pulled from public.ecr.aws by default, whose
       # anonymous limit is shared across GitHub's runner IPs. Pulling it from GHCR as this repo's token avoids that.
       - name: Log in to GHCR

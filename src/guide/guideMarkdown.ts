@@ -4,8 +4,8 @@ import { guideHref } from "./guideHref";
 import { GUIDE_TITLES } from "./guideTopics";
 
 // The whole guide as one markdown document: the assistant's knowledge. The ask-guide Edge Function cannot import
-// the guide (it is Deno, and the guide carries icons), so a test writes this document into the function's
-// `guide.ts` and fails while that copy is stale.
+// the guide (it is Deno, and the guide carries icons), so scripts/generate-assistant-guide.ts writes this document
+// into the function's `guide.ts` at deploy.
 
 function topicMarkdown(topic: GuideTopic): string {
   const parts = [`## ${topic.title}`, `Guide page: ${guideHref(topic.id)}`];

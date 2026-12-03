@@ -1,8 +1,8 @@
 // VolleyVector — ask-guide Edge Function.
 // The in-app assistant: a signed-in user asks how to do something, and Claude answers from the user guide,
-// streamed back as plain text. The guide is the whole knowledge (guide.ts, generated from the app's guide by a
-// test), so the answers name the same controls the app shows. The client sends where the user is (the page, their
-// role), so "how do I do this here" can be answered for that page.
+// streamed back as plain text. The guide is the whole knowledge (guide.ts, generated from the app's guide at
+// deploy by scripts/generate-assistant-guide.ts), so the answers name the same controls the app shows. The client
+// sends where the user is (the page, their role), so "how do I do this here" can be answered for that page.
 //
 // The API key is the ANTHROPIC_API_KEY function secret and never reaches the browser. Each account gets a daily
 // allowance of questions (ASSISTANT_DAILY_LIMIT, default 40), claimed through claim_assistant_question under the
@@ -128,10 +128,19 @@ Deno.serve(async (req) => {
   if (claimError) return json({ error: "The assistant is unavailable. Please try again." }, 500);
   if (left < 0) return json({ error: `You have asked ${limit} questions in the last day. Try again tomorrow.` }, 429);
 
-  // The page context rides on the latest question only, so earlier turns stay byte-identical and cached.
-  const messages: Anthropic.Beta.BetaMessageParam[] = turns.map((turn, i) =>
-    i === turns.length - 1 ? { role: "user", content: `<page>\n${context}\n</page>\n\n${turn.content}` } : turn
-  );
+  // The page context rides on the latest question only, so every earlier turn is sent the same way each time.
+  // The cache breakpoint sits on the last answer, the end of what the next request repeats unchanged.
+  const last = turns.length - 1;
+  const messages: Anthropic.Beta.BetaMessageParam[] = turns.map((turn, i) => ({
+    role: turn.role,
+    content: [
+      {
+        type: "text",
+        text: i === last ? `<page>\n${context}\n</page>\n\n${turn.content}` : turn.content,
+        ...(i === last - 1 && { cache_control: { type: "ephemeral" } }),
+      },
+    ],
+  }));
 
   const client = new Anthropic({ apiKey });
   const encoder = new TextEncoder();
