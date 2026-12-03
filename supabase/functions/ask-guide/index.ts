@@ -14,7 +14,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { GUIDE } from "./guide.ts";
 
-const MODEL = "claude-opus-5-5";
+const MODEL = "claude-haiku-5-5";
 const DEFAULT_DAILY_LIMIT = 40;
 // Bounds on what a caller may send: a conversation of this many turns, each this long, and this long in all.
 // The client trims a long conversation to fit (askAssistant.ts), so these bound the cost of one question.
@@ -151,9 +151,7 @@ Deno.serve(async (req) => {
         const response = client.beta.messages.stream({
           model: MODEL,
           max_tokens: 8000,
-          betas: ["server-side-fallback-2026-07-01"],
-          fallbacks: "default",
-          output_config: { effort: "low" },
+          output_config: { effort: "medium" },
           system: [
             { type: "text", text: INSTRUCTIONS },
             { type: "text", text: GUIDE, cache_control: { type: "ephemeral", ttl: "1h" } },
