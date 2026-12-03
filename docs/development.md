@@ -120,7 +120,7 @@ Edge Functions deploy to production by the same green-`main` gate as migrations,
 
 - **A PR that changes `supabase/functions/` is flagged** by `.github/workflows/migration-guard.yml`, the same guard that flags migrations.
 - **On merge, all functions are deployed automatically.** `.github/workflows/deploy-functions.yml` runs `supabase functions deploy --no-verify-jwt` for every function after CI passes on `main`, like the migration push. It deploys all of them rather than diffing the merged commit, which would miss a function change made in an earlier commit of a rebase-merged PR; re-uploading an unchanged function is a harmless no-op. It authenticates with the `SUPABASE_ACCESS_TOKEN` secret alone; a function deploy needs no database password.
-- **Function secrets are a manual, user-only step.** They change rarely: set them in the dashboard or via `supabase secrets set` by hand, never in CI. The assistant's `ask-guide` needs `ANTHROPIC_API_KEY`, and takes an optional `ASSISTANT_DAILY_LIMIT` (questions per account per day, default 40).
+- **Function secrets are a manual, user-only step.** They change rarely: set them in the dashboard or via `supabase secrets set` by hand, never in CI. The assistant's `ask-guide` needs `ANTHROPIC_API_KEY`, and takes an optional `ASSISTANT_DAILY_LIMIT` (questions per account per day, default 40). That key expires: keep its expiry date in the `ANTHROPIC_KEY_EXPIRES` repository variable (YYYY-MM-DD), and `.github/workflows/key-expiry.yml` opens an issue with the rotation steps 30 days before it.
 
 ### Useful Commands
 

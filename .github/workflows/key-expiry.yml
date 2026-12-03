@@ -1,0 +1,46 @@
+# Reminds us to rotate the ask-guide function's Anthropic API key before it expires. An expired key fails every
+# assistant question with no other alert. The expiry date is the ANTHROPIC_KEY_EXPIRES repository variable
+# (YYYY-MM-DD, Settings → Secrets and variables → Actions → Variables). From 30 days before it, this opens an
+# issue with the rotation steps. Updating the variable after a rotation closes the issue on the next run.
+# An unset or malformed variable fails the run, so a missing date is noticed too.
+name: API key expiry
+
+on:
+  schedule:
+    - cron: "0 7 * * *" # daily
+  workflow_dispatch: {}
+
+permissions:
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open or close the rotation issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          EXPIRES: ${{ vars.ANTHROPIC_KEY_EXPIRES }}
+          TITLE: Rotate the ask-guide Anthropic API key
+        run: |
+          if ! expires_at=$(date -u -d "$EXPIRES" +%s 2>/dev/null) || [ -z "$EXPIRES" ]; then
+            echo "::error::Set the ANTHROPIC_KEY_EXPIRES repository variable to the key's expiry date (YYYY-MM-DD)."
+            exit 1
+          fi
+
+          days_left=$(( (expires_at - $(date -u +%s)) / 86400 ))
+          issue=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title \
+            --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")
+          echo "The key expires on $EXPIRES, in $days_left days. Open issue: ${issue:-none}."
+
+          if [ "$days_left" -le 30 ] && [ -z "$issue" ]; then
+            gh issue create --title "$TITLE" --body "The \`ANTHROPIC_API_KEY\` secret of the ask-guide Edge Function expires on $EXPIRES. Once it does, every question to the in-app assistant fails.
+
+          1. In the Claude Console, open **Keys** and create a key (**Somewhere else**). Pick an expiry date.
+          2. In the Supabase dashboard, open Edge Functions → Secrets and replace \`ANTHROPIC_API_KEY\` with the new key. No redeploy is needed.
+          3. Ask the assistant a question in the app to check it answers, then delete the old key in the Console.
+          4. Set the \`ANTHROPIC_KEY_EXPIRES\` repository variable to the new key's expiry date. The next run of this workflow closes this issue."
+          elif [ "$days_left" -gt 30 ] && [ -n "$issue" ]; then
+            gh issue close "$issue" --comment "Rotated: the key now expires on $EXPIRES."
+          fi
