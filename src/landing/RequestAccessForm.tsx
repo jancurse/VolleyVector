@@ -74,7 +74,7 @@ export function RequestAccessForm({ onTry }: { onTry: () => void }): JSX.Element
             <div className="flex flex-col gap-2">
               <span className={FIELD_LABEL}>Message (optional)</span>
               <Textarea
-                compact
+                size="compact"
                 aria-label="Message (optional)"
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}

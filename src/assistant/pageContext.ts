@@ -13,6 +13,8 @@ export type PageContextInput = {
   /** A board is open in the editor (a new board's draft has no route of its own). */
   editing: boolean;
   personal: boolean;
+  /** The active space is the Inspiration showcase. */
+  showcase: boolean;
   role: TeamRole | null;
   isAdmin: boolean;
 };
@@ -42,7 +44,7 @@ export function pageName(route: Route, editing: boolean): string {
     case "set":
       return "The stats tracker, recording a set";
     case "stats":
-      return `${route.gameIds.length === 1 ? "A game page, showing" : "Several games'"} ${STATS_PAGES[route.view]}`;
+      return `${route.gameIds.length === 1 ? "A game page" : "A page for several games"}, showing ${STATS_PAGES[route.view]}`;
     case "settings":
       return "Account settings";
     case "terms":
@@ -59,20 +61,26 @@ export function pageName(route: Route, editing: boolean): string {
 }
 
 /** The context block the assistant receives with a question. */
-export function pageContext({ route, crumbs, editing, personal, role, isAdmin }: PageContextInput): string {
+export function pageContext({ route, crumbs, editing, personal, showcase, role, isAdmin }: PageContextInput): string {
   const access = personal
     ? "in their own Personal space, where they can do everything"
-    : role === "coach"
-      ? "a coach of this team"
-      : role === "player"
-        ? "a player in this team, so they view its boards and stats but cannot edit them"
-        : "not a member of this space";
+    : showcase
+      ? role === "coach"
+        ? "a curator of the Inspiration showcase, so they can edit it"
+        : "in the Inspiration showcase, which everyone may browse and copy from; only its curators edit it"
+      : role === "coach"
+        ? "a coach of this team"
+        : role === "player"
+          ? "a player in this team, so they view its boards and stats but cannot edit them"
+          : isAdmin
+            ? "a global admin, not on this team, so they can still do everything here"
+            : "not a member of this space";
 
   return [
     `Page: ${pageName(route, editing)}`,
     crumbs.length > 0 && `Trail: ${crumbs.map((c) => c.label).join(" › ")}`,
     `Path: ${buildPath(route)}`,
-    `User: ${access}${isAdmin ? "; also a global admin" : ""}`,
+    `User: ${access}${isAdmin && (personal || showcase || role) ? "; also a global admin, who can do everything" : ""}`,
   ]
     .filter(Boolean)
     .join("\n");

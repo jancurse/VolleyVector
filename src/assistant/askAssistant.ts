@@ -7,9 +7,21 @@ export type Turn = { role: "user" | "assistant"; content: string };
 
 export type AskResult = { error: string | null; left: number | null };
 
-// The function accepts at most 20 turns; keep the latest odd number of them so the conversation still opens
-// with a question.
-const MAX_TURNS = 19;
+// The function's bounds on a conversation (ask-guide/index.ts): at most 20 turns, an answer of 3000 characters,
+// and 15000 in all.
+const MAX_TURNS = 20;
+const MAX_ANSWER = 3000;
+const MAX_TOTAL = 15000;
+
+/** The conversation within the function's bounds: long answers cut short, then the oldest exchanges dropped. */
+export function fitTurns(turns: readonly Turn[]): Turn[] {
+  const fitted = turns.map((t) => (t.role === "assistant" ? { ...t, content: t.content.slice(0, MAX_ANSWER) } : t));
+  const size = () => fitted.reduce((sum, t) => sum + t.content.length, 0);
+
+  while (fitted.length > 1 && (fitted.length > MAX_TURNS || size() > MAX_TOTAL)) fitted.splice(0, 2);
+
+  return fitted;
+}
 
 /** Ask the assistant. `onText` receives the answer so far as it streams in. */
 export async function askAssistant(
@@ -33,7 +45,7 @@ export async function askAssistant(
         apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ messages: turns.slice(-MAX_TURNS), context }),
+      body: JSON.stringify({ messages: fitTurns(turns), context }),
       signal,
     });
   } catch {

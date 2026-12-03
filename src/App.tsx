@@ -1601,6 +1601,7 @@ export function App(): JSX.Element {
           crumbs,
           editing: draft !== null,
           personal,
+          showcase: activeSpace.kind === "team" && showcase?.teamId === activeSpace.teamId,
           role: workspace.activeRole,
           isAdmin: workspace.isAdmin,
         })}

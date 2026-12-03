@@ -42,7 +42,7 @@ export function DescriptionEditor({
           value={value}
           placeholder={placeholder}
           aria-label={`${title} text`}
-          compact={compact}
+          size={compact ? "compact" : "full"}
           onChange={(event) => onChange(event.target.value)}
         />
       </TabPanel>

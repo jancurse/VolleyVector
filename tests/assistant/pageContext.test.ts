@@ -11,6 +11,7 @@ const board: PageContextInput = {
   ],
   editing: false,
   personal: false,
+  showcase: false,
   role: "player",
   isAdmin: false,
 };
@@ -29,10 +30,16 @@ describe("pageContext", () => {
 
   test.each<[Partial<PageContextInput>, RegExp]>([
     [{ editing: true }, /^Page: The board editor/],
-    [{ role: "coach", isAdmin: true }, /User: a coach of this team; also a global admin$/],
+    [{ role: "coach", isAdmin: true }, /User: a coach of this team; also a global admin, who can do everything$/],
+    [{ role: null, isAdmin: true }, /User: a global admin, not on this team, so they can still do everything here$/],
+    [{ showcase: true, role: null }, /User: in the Inspiration showcase, .*only its curators edit it$/],
+    [{ showcase: true, role: "coach" }, /User: a curator of the Inspiration showcase/],
     [{ personal: true, role: null }, /User: in their own Personal space/],
     [{ route: { kind: "set", teamSlug: "demo", gameId: "g", setId: "s" } }, /^Page: The stats tracker/],
-    [{ route: { kind: "stats", teamSlug: "demo", view: "report", gameIds: ["a", "b"] } }, /Several games' the match/],
+    [
+      { route: { kind: "stats", teamSlug: "demo", view: "report", gameIds: ["a", "b"] } },
+      /^Page: A page for several games, showing the match report$/m,
+    ],
   ])("%o", (change, expected) => {
     expect(pageContext({ ...board, ...change })).toMatch(expected);
   });

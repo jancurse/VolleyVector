@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import type { JSX } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -35,19 +36,24 @@ const streamed = (chunks: string[], left = 7): Response =>
     { headers: { "x-questions-left": String(left) } }
   );
 
-function Harness({ onClose = () => {} }: { onClose?: () => void }): JSX.Element {
+function Harness(): JSX.Element {
+  const [open, setOpen] = useState(true);
+
   return (
-    <AssistantPanel
-      open
-      onClose={onClose}
-      assistant={useAssistant()}
-      context="Page: A board's view"
-      crumbs={[
-        { label: "Demo Team", route: { kind: "root" } },
-        { label: "Serve receive", route: { kind: "root" } },
-      ]}
-      suggestions={["How do I share this board?"]}
-    />
+    <>
+      <button onClick={() => setOpen(true)}>Open</button>
+      <AssistantPanel
+        open={open}
+        onClose={() => setOpen(false)}
+        assistant={useAssistant()}
+        context="Page: A board's view"
+        crumbs={[
+          { label: "Demo Team", route: { kind: "root" } },
+          { label: "Serve receive", route: { kind: "root" } },
+        ]}
+        suggestions={["How do I share this board?"]}
+      />
+    </>
   );
 }
 
@@ -96,12 +102,15 @@ describe("AssistantPanel", () => {
     expect(screen.getByLabelText("Your question")).toHaveValue("How do I print?");
   });
 
-  test("Escape closes it", async () => {
-    const onClose = vi.fn();
+  test("Escape closes it and returns focus to what opened it", async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    await userEvent.click(screen.getByRole("button", { name: "Open" }));
+    expect(screen.getByLabelText("Your question")).toHaveFocus();
 
-    render(<Harness onClose={onClose} />);
-    await userEvent.type(screen.getByLabelText("Your question"), "{Escape}");
+    await userEvent.keyboard("{Escape}");
 
-    expect(onClose).toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open" })).toHaveFocus();
   });
 });

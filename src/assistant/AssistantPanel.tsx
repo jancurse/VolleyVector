@@ -7,7 +7,8 @@ import type { Crumb } from "../shell/breadcrumb";
 import { FloatingPanel } from "../ui/FloatingPanel";
 import { IconButton } from "../ui/IconButton";
 import { Markdown } from "../ui/Markdown";
-import { ASK_FIELD, ASK_QUESTION, ASK_SUGGESTION, DASH_NOTE, MUTED, cx } from "../ui/styles";
+import { ASK_QUESTION, ASK_SUGGESTION, FOOTNOTE, MUTED, cx } from "../ui/styles";
+import { Textarea } from "../ui/Textarea";
 import type { Assistant } from "./useAssistant";
 
 // The assistant's window. It floats over the page without blocking it, so the user can follow an answer's
@@ -123,13 +124,13 @@ export function AssistantPanel({
         }}
       >
         <div className="flex items-end gap-2">
-          <textarea
+          <Textarea
             ref={field}
+            size="line"
             rows={1}
             maxLength={1500}
             aria-label="Your question"
             placeholder="How do I…"
-            className={ASK_FIELD}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             onKeyDown={(e) => {
@@ -143,7 +144,7 @@ export function AssistantPanel({
             <ArrowUp size={18} aria-hidden="true" />
           </IconButton>
         </div>
-        <p className={DASH_NOTE}>
+        <p className={FOOTNOTE}>
           AI answers from the user guide, so check the steps against what you see.
           {left !== null && ` ${left} ${left === 1 ? "question" : "questions"} left today.`}
         </p>

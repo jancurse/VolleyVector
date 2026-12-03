@@ -102,6 +102,8 @@ export const FIELD_LABEL = "font-mono text-2xs font-medium uppercase tracking-[0
 
 /** Quiet italic placeholder copy (empty states). */
 export const MUTED = "m-0 italic text-text-dim";
+/** A small quiet line of supporting text: a caption, or a note under a form. */
+export const FOOTNOTE = "m-0 text-xs text-text-dim";
 
 /** A tag chip, shared by the tag input's removable chips and the board view's read-only tags. */
 export const TAG_CHIP =
@@ -380,7 +382,7 @@ export const COURT_SPOT =
 
 /** A notice pinned under the top bar, with its actions at the end (the tracker's save banners). */
 export const STICKY_BANNER =
-  "sticky top-15 z-10 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-overlay px-4 py-2 text-sm shadow-overlay";
+  "sticky top-topbar z-10 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-overlay px-4 py-2 text-sm shadow-overlay";
 
 // ---- Stats dashboard --------------------------------------------------------------------------
 
@@ -395,7 +397,7 @@ export const DASH_CARD_TITLE = "m-0 font-display text-display-xs font-bold text-
 /** A section heading over a group of cards, ruled off below. */
 export const DASH_SECTION_TITLE = cx(PANEL_TITLE, "border-b border-border pb-1.5 print:break-after-avoid");
 /** A quiet caption under a card title or beside a chart. */
-export const DASH_NOTE = "m-0 text-xs text-text-dim";
+export const DASH_NOTE = FOOTNOTE;
 /** A big figure in a card (a score, a percentage). */
 export const DASH_FIGURE = "font-display text-xl font-bold leading-none tabular-nums";
 /** The text drawn inside the SVG charts. */
@@ -467,9 +469,9 @@ export const REPORT_SHEET = "fixed top-0 right-full w-a4 bg-white p-5 font-ui te
 /** The assistant's floating window: under the top bar at the right, full width less the gutter on a phone. */
 export const FLOATING_PANEL = cx(
   OVERLAY_SURFACE,
-  "fixed top-17 right-[clamp(1rem,3vw,2rem)] z-30 flex w-assistant max-w-[calc(100vw-2rem)] flex-col overflow-hidden",
-  "h-[min(var(--spacing-assistant),calc(100dvh-5.5rem))]",
-  "origin-top-right transition-[opacity,transform] duration-[160ms] ease-settle data-[closed]:pointer-events-none data-[closed]:scale-[0.97] data-[closed]:opacity-0 motion-reduce:transition-none"
+  "fixed top-[calc(var(--spacing-topbar)+0.5rem)] right-gutter z-30 flex w-assistant max-w-[calc(100vw-2*var(--spacing-gutter))] flex-col overflow-hidden",
+  "h-[min(var(--spacing-assistant),calc(100dvh-var(--spacing-topbar)-1.75rem))]",
+  "origin-top-right transition-[opacity,transform] duration-[140ms] ease-settle data-[closed]:pointer-events-none data-[closed]:scale-[0.98] data-[closed]:opacity-0 motion-reduce:transition-none"
 );
 /** The question the user asked, set apart on the right. */
 export const ASK_QUESTION =
@@ -477,5 +479,3 @@ export const ASK_QUESTION =
 /** A suggested question in the assistant's empty state. */
 export const ASK_SUGGESTION =
   "cursor-pointer rounded-md border border-border bg-control px-3 py-2 text-left text-sm text-text transition-colors duration-150 ease-settle hover:bg-control-hover";
-/** The question field: one line that grows to a few. */
-export const ASK_FIELD = cx(INPUT, "field-sizing-content max-h-32 min-h-10 resize-none px-3 py-2 font-ui text-base");

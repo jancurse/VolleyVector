@@ -90,6 +90,7 @@ The board-creator skill writes bundle JSON to the gitignored `drafts/` folder. T
 ### Testing
 
 - `npm run test` runs the Vitest suite once. It is fast and Docker-free: it runs against an in-memory Supabase fake, and CI runs it on every PR.
+- After changing the user guide, refresh the assistant's copy of it with `npx vitest run -u tests/guide/guideMarkdown.test.ts`; the suite fails while it is stale.
 - `npm run test:rls` runs the row-level-security regression test (`supabase/tests/rls_policies_test.sql`). It builds a fresh, isolated database from the current branch's migrations and seed (the `dev:migrate` stack), runs the SQL test inside it, tears it down, and reports pass or fail. Building from the branch (not the shared stack, which holds main's schema) is the point: it verifies this branch's policies, functions, and migrations before they merge. It needs Docker and is deliberately kept out of `npm run test` so the Vitest suite stays fast. It is the same check CI runs, so a local pass means a CI pass.
 
 ### Deployment and the database pipeline
@@ -120,7 +121,7 @@ Edge Functions deploy to production by the same green-`main` gate as migrations,
 
 - **A PR that changes `supabase/functions/` is flagged** by `.github/workflows/migration-guard.yml`, the same guard that flags migrations.
 - **On merge, all functions are deployed automatically.** `.github/workflows/deploy-functions.yml` runs `supabase functions deploy --no-verify-jwt` for every function after CI passes on `main`, like the migration push. It deploys all of them rather than diffing the merged commit, which would miss a function change made in an earlier commit of a rebase-merged PR; re-uploading an unchanged function is a harmless no-op. It authenticates with the `SUPABASE_ACCESS_TOKEN` secret alone; a function deploy needs no database password.
-- **Function secrets are a manual, user-only step.** They change rarely: set them in the dashboard or via `supabase secrets set` by hand, never in CI.
+- **Function secrets are a manual, user-only step.** They change rarely: set them in the dashboard or via `supabase secrets set` by hand, never in CI. The assistant's `ask-guide` needs `ANTHROPIC_API_KEY`, and takes an optional `ASSISTANT_DAILY_LIMIT` (questions per account per day, default 40).
 
 ### Useful Commands
 

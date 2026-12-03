@@ -93,7 +93,7 @@ export function FeedbackDialog({
           <div className="flex flex-col gap-2">
             <span className={FIELD_LABEL}>Message</span>
             <Textarea
-              compact
+              size="compact"
               aria-label="Message"
               value={message}
               onChange={(event) => setMessage(event.target.value)}
