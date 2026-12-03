@@ -13,6 +13,7 @@ create index assistant_questions_user_idx on public.assistant_questions (user_id
 
 alter table public.assistant_questions enable row level security;
 
+revoke all on public.assistant_questions from anon, authenticated;
 grant select, insert, delete on public.assistant_questions to service_role;
 
 -- Claim one question for `uid` if they asked fewer than `daily_limit` in the last 24 hours. Rows older than that
