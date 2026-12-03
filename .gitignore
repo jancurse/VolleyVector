@@ -43,3 +43,6 @@ Thumbs.db
 *~
 *.tmp
 *.temp
+
+# The assistant's copy of the guide, generated at deploy (scripts/generate-assistant-guide.ts)
+supabase/functions/ask-guide/guide.ts

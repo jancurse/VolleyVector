@@ -25,10 +25,24 @@ const components: Components = {
   ),
 };
 
-export function Markdown({ children, className }: { children: string; className?: string }) {
+// Every link opens in a new tab, for markdown shown over a page the reader should not leave.
+const newTabComponents: Components = {
+  ...components,
+  a: (props) => <a className="text-accent underline" target="_blank" rel="noopener" {...props} />,
+};
+
+export function Markdown({
+  children,
+  className,
+  newTab = false,
+}: {
+  children: string;
+  className?: string;
+  newTab?: boolean;
+}) {
   return (
     <div className={cx("text-base leading-[1.6] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0", className)}>
-      <ReactMarkdown components={components}>{children}</ReactMarkdown>
+      <ReactMarkdown components={newTab ? newTabComponents : components}>{children}</ReactMarkdown>
     </div>
   );
 }

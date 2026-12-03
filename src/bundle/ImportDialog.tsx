@@ -54,7 +54,7 @@ export function ImportDialog({ open, onOpenChange, notes, onImport }: ImportDial
   return (
     <Dialog open={open} onOpenChange={close} title="Import JSON">
       <Textarea
-        compact
+        size="compact"
         aria-label="Bundle JSON"
         placeholder="Paste a board bundle…"
         value={text}

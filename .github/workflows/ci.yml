@@ -34,6 +34,10 @@ jobs:
       - name: Run tests
         run: npm run test
 
+      # The deploy generates the assistant's guide the same way, so a guide change that breaks it fails here first.
+      - name: Generate the assistant's guide
+        run: node scripts/generate-assistant-guide.ts
+
       - name: Build
         run: npm run build
 

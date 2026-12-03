@@ -3,11 +3,11 @@
 // proportionate to a free, non-commercial app for a small invited group. Prose lines are not wrapped to a
 // width (markdown soft-wraps), so a sentence stays on one line.
 
-export const LEGAL_UPDATED = "24 November 2026";
+export const LEGAL_UPDATED = "3 December 2026";
 
 // The version recorded against an account when it accepts. Bump this (a sortable date) whenever the
 // notice below changes materially, so a record reflects which text was agreed to.
-export const LEGAL_VERSION = "2026-11-24";
+export const LEGAL_VERSION = "2026-12-03";
 
 export const LEGAL_MARKDOWN = `# Terms & Privacy
 
@@ -46,6 +46,8 @@ The app relies on two third-party providers, which process and store your data o
 - **[Cloudflare](https://www.cloudflare.com)** serves the app.
 
 If a coach runs **Draft with AI** on a recorded set, their browser sends that set's YouTube link to **[Google](https://ai.google.dev)**, on the coach's own Gemini API key, so Google's model can watch the video. Nothing is sent to Google unless a coach starts such a run.
+
+If you ask the **Ask** assistant a question, the question, the rest of that conversation, and the name of the page you are on are sent to **[Anthropic](https://www.anthropic.com)** so its Claude model can answer. Nothing is sent unless you ask, and the app keeps only the time of each question, to limit how many you can ask a day.
 
 Your data may be stored or processed on their systems, which may be located outside the UK.
 

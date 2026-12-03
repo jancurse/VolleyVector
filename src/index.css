@@ -82,6 +82,14 @@
   --container-slip: 15rem;
   --container-overview: 18rem;
 
+  /* The top bar's height (h-topbar) and the page's side gutter (px-gutter), which floating surfaces align to. */
+  --spacing-topbar: 3.75rem;
+  --spacing-gutter: clamp(1rem, 3vw, 2rem);
+
+  /* The assistant panel's width (w-assistant) and its tallest height (h-assistant). */
+  --container-assistant: 25rem;
+  --spacing-assistant: 38rem;
+
   /* Radius scale, replacing the scattered 6–22px and pill values with named steps. */
   --radius-xs: 6px;
   --radius-sm: 8px;

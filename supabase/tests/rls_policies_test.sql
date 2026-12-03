@@ -1205,6 +1205,41 @@ begin
   reset role;
 end $$;
 
+-- ---------------------------------------------------------------------------
+-- 23. Assistant allowance: only the server (service role) claims a question or reads the log. A client can do
+--     neither, and the claim stops at the daily limit.
+-- ---------------------------------------------------------------------------
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"a0000000-0000-0000-0000-000000000002","role":"authenticated"}'; -- coachA
+do $$
+declare blocked boolean := false;
+begin
+  begin
+    perform public.claim_assistant_question('a0000000-0000-0000-0000-000000000002', 100);
+  exception when insufficient_privilege then blocked := true;
+  end;
+  if not blocked then raise exception 'FAIL assistant: a client claimed a question'; end if;
+
+  blocked := false;
+  begin
+    perform count(*) from public.assistant_questions;
+  exception when insufficient_privilege then blocked := true;
+  end;
+  if not blocked then raise exception 'FAIL assistant: a client read the question log'; end if;
+end $$;
+reset role;
+
+set local role service_role;
+do $$
+begin
+  if public.claim_assistant_question('a0000000-0000-0000-0000-000000000002', 2) <> 1
+    or public.claim_assistant_question('a0000000-0000-0000-0000-000000000002', 2) <> 0
+    or public.claim_assistant_question('a0000000-0000-0000-0000-000000000002', 2) <> -1 then
+    raise exception 'FAIL assistant: the claim did not stop at the daily limit';
+  end if;
+end $$;
+reset role;
+
 select 'ALL RLS TESTS PASSED' as result;
 
 rollback;

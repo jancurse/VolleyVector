@@ -230,7 +230,7 @@ export function RotationEditor({
           ) : (
             <Field label="Notes">
               <Textarea
-                compact
+                size="compact"
                 value={rotation.notes}
                 placeholder="Serve-receive plan, matchups, timeouts…"
                 onChange={(e) => onChange({ ...rotation, notes: e.target.value })}

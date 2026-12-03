@@ -26,7 +26,7 @@ export function TextBlockEditor({ value, onChange }: TextBlockEditorProps): JSX.
     return (
       <Textarea
         ref={ref}
-        compact
+        size="compact"
         value={value}
         placeholder="Write in markdown…"
         aria-label="Text block"

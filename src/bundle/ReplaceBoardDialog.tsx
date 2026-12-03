@@ -64,7 +64,7 @@ export function ReplaceBoardDialog({ open, onOpenChange, board, onReplace }: Rep
   return (
     <Dialog open={open} onOpenChange={close} title="Replace from JSON">
       <Textarea
-        compact
+        size="compact"
         aria-label="Bundle JSON"
         placeholder="Paste a single-board bundle…"
         value={text}

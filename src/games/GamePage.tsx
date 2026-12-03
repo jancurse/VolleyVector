@@ -374,7 +374,7 @@ export function GamePage({
             {editingDetails ? (
               <Field label="Game notes">
                 <Textarea
-                  compact
+                  size="compact"
                   aria-label="Game notes"
                   value={draft.notes}
                   placeholder="Anything about this game"
