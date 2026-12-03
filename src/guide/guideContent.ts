@@ -99,7 +99,11 @@ export const GUIDE_TOPICS: GuideTopic[] = [
         title: "Where things are",
         rows: [
           ["Sidebar", "Your spaces, then **All Boards**, **Games** (in a team), and your notes."],
-          ["Top bar", "The trail back to where you came from, and your account menu on the right."],
+          ["Top bar", "The trail back to where you came from, **Ask**, and your account menu on the right."],
+          [
+            "Ask",
+            "Opens a help window over the page. Ask how to do something and it answers for the page you are on, from this guide.",
+          ],
           ["Account menu", "**Account settings**, **Invite…**, the theme, this guide, and **Report a problem…**."],
           [
             "More actions",
@@ -1147,6 +1151,10 @@ export const GUIDE_TOPICS: GuideTopic[] = [
       {
         term: "Your name or password",
         text: "Change your name under **Account settings** in the account menu. For a new password, sign out and press **Forgot password?** on the sign-in screen.",
+      },
+      {
+        term: "A question this guide does not answer quickly",
+        text: "Press **Ask** in the top bar and type your question. It knows which page you are on, so you can ask how to do something here. The window stays open while you follow its steps.",
       },
       {
         term: "A bug or an idea",

@@ -461,3 +461,21 @@ export const HL_CLIP_ROW =
 export const DASH_HEADING = "m-0 font-display text-display-md font-bold leading-tight text-text";
 /** The off-screen A4 sheet each report section is laid out on to be captured for the PDF. */
 export const REPORT_SHEET = "fixed top-0 right-full w-a4 bg-white p-5 font-ui text-text";
+
+// ---- Assistant --------------------------------------------------------------------------------
+
+/** The assistant's floating window: under the top bar at the right, full width less the gutter on a phone. */
+export const FLOATING_PANEL = cx(
+  OVERLAY_SURFACE,
+  "fixed top-17 right-[clamp(1rem,3vw,2rem)] z-30 flex w-assistant max-w-[calc(100vw-2rem)] flex-col overflow-hidden",
+  "h-[min(var(--spacing-assistant),calc(100dvh-5.5rem))]",
+  "origin-top-right transition-[opacity,transform] duration-[160ms] ease-settle data-[closed]:pointer-events-none data-[closed]:scale-[0.97] data-[closed]:opacity-0 motion-reduce:transition-none"
+);
+/** The question the user asked, set apart on the right. */
+export const ASK_QUESTION =
+  "ml-8 self-end rounded-lg rounded-br-xs bg-accent-weak px-3 py-2 text-base whitespace-pre-wrap text-text";
+/** A suggested question in the assistant's empty state. */
+export const ASK_SUGGESTION =
+  "cursor-pointer rounded-md border border-border bg-control px-3 py-2 text-left text-sm text-text transition-colors duration-150 ease-settle hover:bg-control-hover";
+/** The question field: one line that grows to a few. */
+export const ASK_FIELD = cx(INPUT, "field-sizing-content max-h-32 min-h-10 resize-none px-3 py-2 font-ui text-base");

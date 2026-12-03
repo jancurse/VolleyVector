@@ -61,6 +61,10 @@ import { Button } from "./ui/Button";
 import { cx, MUTED, PAGE_WIDTH } from "./ui/styles";
 import { TeamPage } from "./team/TeamPage";
 import { FeedbackDialog } from "./feedback/FeedbackDialog";
+import { AskButton } from "./assistant/AskButton";
+import { AssistantPanel } from "./assistant/AssistantPanel";
+import { pageContext, suggestions } from "./assistant/pageContext";
+import { useAssistant } from "./assistant/useAssistant";
 import { InviteDialog } from "./team/InviteDialog";
 import { AdminPage } from "./admin/AdminPage";
 import { SettingsPage } from "./account/SettingsPage";
@@ -258,6 +262,8 @@ export function App(): JSX.Element {
   const [replacing, setReplacing] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const assistant = useAssistant();
   const [missingBoardId, setMissingBoardId] = useState<string | null>(null);
 
   // Below the full-sidebar width the navigation lives in an overlay: expanded from the rail's Notes
@@ -1487,6 +1493,7 @@ export function App(): JSX.Element {
       crumbs={crumbs}
       onNavigate={navigate}
       onOpenNav={sidebarMode === "drawer" ? () => setNavOpen(true) : undefined}
+      ask={<AskButton open={assistantOpen} onToggle={() => setAssistantOpen((open) => !open)} />}
       account={
         <AvatarMenu
           displayName={workspace.displayName ?? ""}
@@ -1585,6 +1592,21 @@ export function App(): JSX.Element {
         currentUserId={user.id}
       />
       <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
+      <AssistantPanel
+        open={assistantOpen}
+        onClose={() => setAssistantOpen(false)}
+        assistant={assistant}
+        context={pageContext({
+          route,
+          crumbs,
+          editing: draft !== null,
+          personal,
+          role: workspace.activeRole,
+          isAdmin: workspace.isAdmin,
+        })}
+        crumbs={crumbs}
+        suggestions={suggestions(route, draft !== null)}
+      />
       {canEdit && (
         <ImportDialog open={importing} onOpenChange={setImporting} notes={notes.notes} onImport={importBundle} />
       )}
