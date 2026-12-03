@@ -53,6 +53,13 @@ const OUT_NET: ResultDef[] = [
   { id: "out", label: "Out", help: "Error", point: "them", autoZone: "0" },
   { id: "net", label: "Net", help: "Error", point: "them", autoZone: "0" },
 ];
+const HANDLING: ResultDef = {
+  id: "handling",
+  label: "Handling",
+  help: "Lift or double contact, point to opponent",
+  point: "them",
+  autoZone: "0",
+};
 const KILL: ResultDef = { id: "kill", label: "Kill", help: "Point for us", point: "us" };
 const POINT: ResultDef = { id: "point", label: "Point", help: "Point for us", point: "us" };
 
@@ -69,12 +76,14 @@ export const RESULTS: Record<Exclude<Skill, "misc">, ResultDef[]> = {
     { id: "over_score", label: "Over (pt)", help: "Sent over and scored", point: "us" },
     { id: "over_defended", label: "Over (def)", help: "Sent over, defended", point: null },
     { id: "error", label: "Error", help: "Point to opponent", point: "them", autoZone: "0" },
+    HANDLING,
   ],
   attack: [
     KILL,
     { id: "defended", label: "Defended", help: "Ball still in play", point: null },
     ...BLOCKED,
     ...OUT_NET,
+    HANDLING,
   ],
   block: [
     { id: "kill", label: "Kill", help: "Point for us", point: "us" },
@@ -87,13 +96,13 @@ export const RESULTS: Record<Exclude<Skill, "misc">, ResultDef[]> = {
     { id: "dig23", label: "Dig 2-3", help: DIG23, point: null },
     { id: "error", label: "Error", help: "Point to opponent", point: "them" },
   ],
-  freeball: [...THEIR_DIGS, POINT, ...OUT_NET],
+  freeball: [...THEIR_DIGS, POINT, ...OUT_NET, HANDLING],
 };
 
 /** What a set recording detailed stats offers instead: every ball sent over shares one list, in one order. */
 const DETAILED_RESULTS: Partial<Record<Skill, ResultDef[]>> = {
-  attack: [KILL, ...THEIR_DIGS, ...BLOCKED, ...OUT_NET],
-  freeball: [POINT, ...THEIR_DIGS, ...BLOCKED, ...OUT_NET],
+  attack: [KILL, ...THEIR_DIGS, ...BLOCKED, ...OUT_NET, HANDLING],
+  freeball: [POINT, ...THEIR_DIGS, ...BLOCKED, ...OUT_NET, HANDLING],
 };
 
 /** The results the entry offers for a skill. */
