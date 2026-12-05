@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { BookOpen, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 
 import type { Selection } from "../library/selection";
 import { NoteSidebar } from "../notes/NoteSidebar";
@@ -11,8 +11,8 @@ import { BrandLockup } from "./BrandMark";
 import { SpaceSwitcher } from "./SpaceSwitcher";
 
 // The persistent left column, present on every authenticated surface including board view and edit. Top
-// to bottom: the brand, the space switcher, the scrolling note navigation, and at the foot the guide
-// and, for admins, the admin entry. The board view and editor keep the full content width; only this column is fixed.
+// to bottom: the brand, the space switcher, the scrolling note navigation, and, for admins, the admin
+// entry at the foot. The board view and editor keep the full content width; only this column is fixed.
 type SidebarProps = {
   activeSpace: Space;
   teams: readonly TeamMembership[];
@@ -31,8 +31,6 @@ type SidebarProps = {
   canEdit: boolean;
   onOpenGames?: () => void;
   gamesActive: boolean;
-  guideActive: boolean;
-  onOpenGuide: () => void;
   isAdmin: boolean;
   adminActive: boolean;
   onOpenAdmin: () => void;
@@ -61,8 +59,6 @@ export function Sidebar({
   canEdit,
   onOpenGames,
   gamesActive,
-  guideActive,
-  onOpenGuide,
   isAdmin,
   adminActive,
   onOpenAdmin,
@@ -100,17 +96,8 @@ export function Sidebar({
         />
       </div>
 
-      <div className="flex flex-col gap-px border-t border-border px-3 py-2">
-        <button
-          type="button"
-          aria-current={guideActive}
-          className={cx(FOOT_ENTRY, guideActive ? FOOT_ON : FOOT_OFF)}
-          onClick={onOpenGuide}
-        >
-          <BookOpen size={18} aria-hidden="true" className="flex-none" />
-          Guide
-        </button>
-        {isAdmin && (
+      {isAdmin && (
+        <div className="flex flex-col gap-px border-t border-border px-3 py-2">
           <button
             type="button"
             aria-current={adminActive}
@@ -120,8 +107,8 @@ export function Sidebar({
             <ShieldCheck size={18} aria-hidden="true" className="flex-none" />
             Admin
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </aside>
   );
 }

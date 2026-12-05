@@ -77,15 +77,35 @@ describe("rail mode (960 to 1400px)", () => {
 });
 
 describe("the guide", () => {
-  test.each([
-    { mode: "sidebar", width: 1600 },
-    { mode: "rail", width: 1200 },
-  ])("opens from the $mode", async ({ width }) => {
-    const user = await renderApp(width);
+  test("opens from the account menu, as a link", async () => {
+    const user = await renderApp(1600);
 
-    await user.click(screen.getByRole("button", { name: "Guide" }));
+    await user.click(screen.getByRole("button", { name: /account/i }));
+
+    const guide = await screen.findByRole("menuitem", { name: "Guide" });
+
+    expect(guide).toHaveAttribute("href", "/guide");
+    await user.click(guide);
 
     expect(await screen.findByRole("heading", { name: "How to use VolleyVector" })).toBeInTheDocument();
     expect(window.location.pathname).toBe("/guide");
+  });
+
+  test("the assistant links to the guide in a new tab, and the guide opens the assistant", async () => {
+    const user = await renderApp(1600);
+
+    await user.click(screen.getByRole("button", { name: "Ask" }));
+
+    const guide = screen.getByRole("link", { name: "Browse the guide" });
+
+    expect(guide).toHaveAttribute("href", "/guide");
+    expect(guide).toHaveAttribute("target", "_blank");
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: /account/i }));
+    await user.click(await screen.findByRole("menuitem", { name: "Guide" }));
+    await user.click(await screen.findByRole("button", { name: "Ask a question" }));
+
+    expect(screen.getByRole("dialog", { name: "Ask VolleyVector" })).toBeVisible();
   });
 });
