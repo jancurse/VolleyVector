@@ -741,6 +741,10 @@ export const GUIDE_TOPICS: GuideTopic[] = [
           ["Blocked, kill", "Their block scored."],
           ["Tooled", "Their attack scored off your block."],
           ["Out, Net", "The rally is lost. These skip the zone."],
+          [
+            "Handling",
+            "A lift or double contact on a set, attack, or freeball. The rally is lost, and it skips the zone.",
+          ],
         ],
       },
       {

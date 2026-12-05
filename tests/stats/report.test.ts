@@ -100,7 +100,7 @@ describe("match report", () => {
     const sets = [1, 2, 3].map((n) => {
       const events = [
         ...rally(1, "Mira", "Sian", "kill"),
-        ...rally(20, "Mira", "Juno", "out"),
+        ...rally(20, "Mira", "Juno", "handling"), // an edited Handling touch can carry a zone
         ...rally(40, "Ivy", "Sian", "kill"),
       ];
       const m = { ...emptyData().meta, setNumber: String(n) };
@@ -111,7 +111,10 @@ describe("match report", () => {
     const fd = getFilteredDataframes(stats);
 
     expect(stats).toHaveLength(sets.reduce((n, s) => n + reportStats(s.rallies).length, 0));
-    expect(chartAttacksPerPlayer(fd.df)).not.toBeNull();
+    expect(
+      Object.fromEntries((chartAttacksPerPlayer(fd.df)?.data.datasets ?? []).map((d) => [d.label, d.data]))
+    ).toMatchObject({ kill: [0, 6], handling: [3, 0] });
+    expect(fd.df_no_errors.map((s) => s.result)).not.toContain("handling");
     expect(chartServes(fd.df_no_errors)).not.toBeNull();
     expect(sets.every((s) => chartScoresOverTime(scoresOverTime(s.rallies)))).toBe(true);
     expect(matchSummary(sets).setsWon).toEqual([3, 0]);

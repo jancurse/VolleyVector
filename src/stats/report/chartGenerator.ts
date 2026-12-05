@@ -48,6 +48,7 @@ const attackColors = palette({
   out: COLOR_PALETTE.neutral,
   block_kill: COLOR_PALETTE.badDarkest,
   error: COLOR_PALETTE.error,
+  handling: COLOR_PALETTE.error,
 });
 
 const setColors = palette({
@@ -81,14 +82,14 @@ type ChartData = {
   datasets: ChartDataset[];
 };
 
-// Sort labels to group error outcomes (out, net, error) together at the end
+// Sort labels to group error outcomes (out, net, error, handling) together at the end
 function sortLabelsWithErrorsLast(labels: string[]): string[] {
-  const errorTypes = ["out", "net", "error"];
+  const errorTypes = ["out", "net", "error", "handling"];
   const errors = labels.filter((l) => errorTypes.includes(l));
   const nonErrors = labels.filter((l) => !errorTypes.includes(l));
 
   // Sort errors in consistent order
-  const errorOrder = ["error", "net", "out"];
+  const errorOrder = ["error", "handling", "net", "out"];
 
   errors.sort((a, b) => errorOrder.indexOf(a) - errorOrder.indexOf(b));
 
@@ -503,7 +504,17 @@ export function chartAttacksPerPlayer(stats: Stat[]): CanvasChart | null {
   }
 
   const players = Object.keys(playerStats).sort();
-  const resultTypes = ["kill", "defended", "block_kill", "block_tool", "block_inplay", "error", "net", "out"];
+  const resultTypes = [
+    "kill",
+    "defended",
+    "block_kill",
+    "block_tool",
+    "block_inplay",
+    "error",
+    "handling",
+    "net",
+    "out",
+  ];
   const colorMap = attackColors;
 
   const datasets: ChartDataset[] = resultTypes.map((result) => ({
