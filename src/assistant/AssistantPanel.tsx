@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { JSX } from "react";
-import { ArrowUp, Bot, ChevronRight, MapPin, RotateCcw, X } from "lucide-react";
+import { ArrowUp, BookOpen, Bot, ChevronRight, MapPin, RotateCcw, X } from "lucide-react";
+import { guideHref } from "../guide/guideHref";
 import type { Crumb } from "../shell/breadcrumb";
 import { FloatingPanel } from "../ui/FloatingPanel";
 import { IconButton } from "../ui/IconButton";
+import { IconLink } from "../ui/IconLink";
 import { Markdown } from "../ui/Markdown";
 import { ASK_QUESTION, ASK_SUGGESTION, FOOTNOTE, MUTED, cx } from "../ui/styles";
 import { Textarea } from "../ui/Textarea";
@@ -62,6 +64,16 @@ export function AssistantPanel({
               <RotateCcw size={15} aria-hidden="true" />
             </IconButton>
           )}
+          <IconLink
+            variant="plain"
+            size="sm"
+            aria-label="Browse the guide"
+            href={guideHref(null)}
+            target="_blank"
+            rel="noopener"
+          >
+            <BookOpen size={15} aria-hidden="true" />
+          </IconLink>
           <IconButton variant="plain" size="sm" aria-label="Close" onClick={onClose}>
             <X size={16} aria-hidden="true" />
           </IconButton>

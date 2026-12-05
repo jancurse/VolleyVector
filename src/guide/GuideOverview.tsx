@@ -1,4 +1,4 @@
-import type { AnchorHTMLAttributes, JSX } from "react";
+import type { AnchorHTMLAttributes, JSX, ReactNode } from "react";
 
 import { Markdown } from "../ui/Markdown";
 import { cx, EYEBROW, PANEL, PANEL_TITLE, TAG_CHIP, TITLE } from "../ui/styles";
@@ -14,8 +14,11 @@ const CARD = cx(
 /** The guide's front page: every topic as a card, by chapter. */
 export function GuideOverview({
   link,
+  ask,
 }: {
   link: (id: GuideTopicId | null) => AnchorHTMLAttributes<HTMLAnchorElement>;
+  /** The button that opens the assistant. */
+  ask: ReactNode;
 }): JSX.Element {
   return (
     <>
@@ -25,6 +28,7 @@ export function GuideOverview({
           <h1 className={TITLE}>How to use VolleyVector</h1>
         </div>
         <p className="m-0 text-lg text-text-dim">{GUIDE_LEDE}</p>
+        {ask}
         <GuideNotice />
       </div>
 

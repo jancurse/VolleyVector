@@ -1,8 +1,7 @@
 import type { JSX, ReactNode } from "react";
 import { CircleHelp } from "lucide-react";
 
-import { Tooltip } from "../ui/Tooltip";
-import { iconButtonClass } from "../ui/styles";
+import { IconLink } from "../ui/IconLink";
 import { guideTitle } from "./guideTopics";
 import type { GuideTopicId } from "./guideTopics";
 import { guideHref } from "./guideHref";
@@ -25,10 +24,8 @@ export function GuideLink({ topic, children }: { topic: GuideTopicId; children?:
     );
 
   return (
-    <Tooltip label={label}>
-      <a {...link} aria-label={label} className={iconButtonClass("plain", "sm")}>
-        <CircleHelp size={16} aria-hidden="true" />
-      </a>
-    </Tooltip>
+    <IconLink variant="plain" size="sm" aria-label={label} {...link}>
+      <CircleHelp size={16} aria-hidden="true" />
+    </IconLink>
   );
 }

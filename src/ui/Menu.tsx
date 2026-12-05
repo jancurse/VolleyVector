@@ -39,6 +39,14 @@ export function MenuItem({
   return <BaseMenu.Item className={cx(OVERLAY_ITEM, className)} {...props} />;
 }
 
+/** A menu item that is a real link, so the browser can open it in a new tab. */
+export function MenuLinkItem({
+  className,
+  ...props
+}: Omit<ComponentPropsWithoutRef<typeof BaseMenu.LinkItem>, "className"> & { className?: string }) {
+  return <BaseMenu.LinkItem closeOnClick className={cx(OVERLAY_ITEM, "no-underline", className)} {...props} />;
+}
+
 /** A nested menu opening beside its parent item; the label renders as the item with a chevron. */
 export function SubMenu({ label, children }: { label: string; children: ReactNode }) {
   return (

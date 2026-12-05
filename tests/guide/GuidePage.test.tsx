@@ -17,7 +17,7 @@ describe("the topic titles", () => {
 
 describe("the overview", () => {
   test("lists every topic by chapter and says it is AI-written", () => {
-    render(<GuidePage topicId={null} onOpen={vi.fn()} />);
+    render(<GuidePage topicId={null} onOpen={vi.fn()} onAsk={vi.fn()} />);
 
     expect(screen.getByRole("heading", { level: 1, name: "How to use VolleyVector" })).toBeInTheDocument();
     expect(screen.getByText(/written by AI/)).toBeInTheDocument();
@@ -36,16 +36,39 @@ describe("the overview", () => {
   test("a topic card opens its topic", async () => {
     const onOpen = vi.fn();
 
-    render(<GuidePage topicId="not-a-topic" onOpen={onOpen} />);
+    render(<GuidePage topicId="not-a-topic" onOpen={onOpen} onAsk={vi.fn()} />);
     await userEvent.click(screen.getByRole("link", { name: /Record a set/ }));
 
     expect(onOpen).toHaveBeenCalledWith("record");
   });
 });
 
+test.each(["{Control>}", "{Meta>}", "{Shift>}"])("a click holding %s is left to the browser", async (key) => {
+  const user = userEvent.setup();
+  const onOpen = vi.fn();
+
+  render(<GuidePage topicId={null} onOpen={onOpen} onAsk={vi.fn()} />);
+  await user.keyboard(key);
+  await user.click(screen.getByRole("link", { name: /Record a set/ }));
+
+  expect(onOpen).not.toHaveBeenCalled();
+});
+
+test.each([
+  { page: "the overview", topicId: null },
+  { page: "a topic", topicId: "record" },
+])("$page asks the assistant", async ({ topicId }) => {
+  const onAsk = vi.fn();
+
+  render(<GuidePage topicId={topicId} onOpen={vi.fn()} onAsk={onAsk} />);
+  await userEvent.click(screen.getByRole("button", { name: "Ask a question" }));
+
+  expect(onAsk).toHaveBeenCalledOnce();
+});
+
 describe("a topic", () => {
   test.each(GUIDE_TOPICS)("$id shows its tasks and lookups", (topic) => {
-    render(<GuidePage topicId={topic.id} onOpen={vi.fn()} />);
+    render(<GuidePage topicId={topic.id} onOpen={vi.fn()} onAsk={vi.fn()} />);
 
     expect(screen.getByRole("heading", { level: 1, name: topic.title })).toBeInTheDocument();
     expect(screen.getByText(/written by AI/)).toBeInTheDocument();
@@ -57,7 +80,7 @@ describe("a topic", () => {
   test("links to the neighbouring topics, the related ones, and back to the overview", async () => {
     const onOpen = vi.fn();
 
-    render(<GuidePage topicId="record" onOpen={onOpen} />);
+    render(<GuidePage topicId="record" onOpen={onOpen} onAsk={vi.fn()} />);
 
     const more = screen.getByRole("navigation", { name: "More topics" });
 

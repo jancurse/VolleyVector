@@ -1,7 +1,8 @@
 import type { JSX } from "react";
 
+import { guideLink } from "../guide/guideHref";
 import type { ThemePreference } from "../theme/useTheme";
-import { Menu, MenuItem, MenuSeparator } from "../ui/Menu";
+import { Menu, MenuItem, MenuLinkItem, MenuSeparator } from "../ui/Menu";
 import { ThemePicker } from "../ui/ThemePicker";
 import { initials } from "../ui/initials";
 import { cx } from "../ui/styles";
@@ -68,7 +69,7 @@ export function AvatarMenu({
         <ThemePicker preference={themePreference} onChange={onSetTheme} />
       </div>
       <MenuSeparator />
-      <MenuItem onClick={onGuide}>Guide</MenuItem>
+      <MenuLinkItem {...guideLink(null, onGuide)}>Guide</MenuLinkItem>
       <MenuItem onClick={onReport}>Report a problem…</MenuItem>
       <MenuItem onClick={onLegal}>Terms &amp; Privacy</MenuItem>
       <MenuItem onClick={onSignOut}>Sign out</MenuItem>

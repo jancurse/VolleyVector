@@ -1406,7 +1406,11 @@ export function App(): JSX.Element {
   } else if (route.kind === "guide") {
     content = (
       <Suspense fallback={<p className={MUTED}>Loading…</p>}>
-        <GuidePage topicId={route.topic} onOpen={(topic) => navigate({ kind: "guide", topic })} />
+        <GuidePage
+          topicId={route.topic}
+          onOpen={(topic) => navigate({ kind: "guide", topic })}
+          onAsk={() => setAssistantOpen(true)}
+        />
       </Suspense>
     );
   } else if (route.kind === "team") {
@@ -1480,8 +1484,6 @@ export function App(): JSX.Element {
         activeSpace.kind === "team" ? closing(() => navigate(gamesRoute(activeSpace.teamId, allTeams))) : undefined
       }
       gamesActive={route.kind === "games" || route.kind === "game"}
-      guideActive={route.kind === "guide"}
-      onOpenGuide={closing(() => navigate({ kind: "guide", topic: null }))}
       isAdmin={workspace.isAdmin}
       adminActive={route.kind === "admin"}
       onOpenAdmin={closing(() => navigate({ kind: "admin", sub: "teams" }))}
@@ -1528,8 +1530,6 @@ export function App(): JSX.Element {
               onSwitchSpace={switchSpace}
               expanded={navOpen}
               onExpand={() => setNavOpen(true)}
-              guideActive={route.kind === "guide"}
-              onOpenGuide={() => navigate({ kind: "guide", topic: null })}
               isAdmin={workspace.isAdmin}
               adminActive={route.kind === "admin"}
               onOpenAdmin={() => navigate({ kind: "admin", sub: "teams" })}
