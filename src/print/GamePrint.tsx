@@ -15,7 +15,8 @@ import { PrintView } from "./PrintView";
 
 // The squad and the overview are optional and sit above the rotations: side by side with one overview, the
 // squad in two columns over the overviews with more. A rotation with no version chosen to print is left out.
-// The blank slips close the sheet, for rotations filled in by hand.
+// A rotation's subs and notes take the room its slips leave in their last row, or a row of their own under a
+// full one. The blank slips close the sheet, for rotations filled in by hand.
 type GamePrintProps = {
   game: Game;
   teamName: string;
@@ -132,6 +133,7 @@ export function GamePrint({ game, teamName, roster, onBack }: GamePrintProps): J
         )}
 
         {rotations.map((rotation) => {
+          const shifts = sortShifts(rotation, players, rotation.printShifts);
           const subs = rotation.positions.flatMap((id, index) =>
             id && rotation.alternates[id]?.length ? [{ starter: id, index, alts: rotation.alternates[id] }] : []
           );
@@ -139,8 +141,8 @@ export function GamePrint({ game, teamName, roster, onBack }: GamePrintProps): J
           return (
             <section key={rotation.id} className="flex break-inside-avoid flex-col gap-2">
               <h2 className="m-0 font-display text-display-sm font-bold">{rotation.name}</h2>
-              <div className="grid grid-cols-3 gap-2">
-                {sortShifts(rotation, players, rotation.printShifts).map((shift) => (
+              <div className="grid grid-cols-3 gap-x-4 gap-y-2">
+                {shifts.map((shift) => (
                   <RotationSlip
                     key={shift}
                     teamName={teamName}
@@ -150,36 +152,43 @@ export function GamePrint({ game, teamName, roster, onBack }: GamePrintProps): J
                     compact
                   />
                 ))}
+                {(subs.length > 0 || rotation.notes.trim()) && (
+                  <div
+                    className={cx(
+                      "text-sm",
+                      shifts.length % 3 === 0 && "col-span-3 grid grid-cols-2 gap-6 border-t border-text/25 pt-2",
+                      shifts.length % 3 === 1 && "col-span-2 flex flex-col gap-3",
+                      shifts.length % 3 === 2 && "flex flex-col gap-3"
+                    )}
+                  >
+                    {subs.length > 0 && (
+                      <div className="flex flex-col gap-1.5">
+                        <p className={cx(FIELD_LABEL, "m-0")}>Planned subs</p>
+                        <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+                          {subs.map(({ starter, index, alts }) => (
+                            <li key={starter} className="flex gap-2">
+                              <span className="w-6 flex-none font-mono text-2xs leading-5 text-text-dim">
+                                {ROMAN[index]}
+                              </span>
+                              <span>
+                                <span className="font-semibold">{label(starter)}</span>
+                                <span className="text-text-dim"> ⇄ </span>
+                                {alts.map(label).join(", ")}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {rotation.notes.trim() && (
+                      <div className="flex flex-col gap-1.5">
+                        <p className={cx(FIELD_LABEL, "m-0")}>Notes</p>
+                        <p className="m-0 whitespace-pre-line">{rotation.notes}</p>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
-              {(subs.length > 0 || rotation.notes.trim()) && (
-                <div className="grid grid-cols-2 gap-6 border-t border-text/25 pt-2 text-sm">
-                  {subs.length > 0 && (
-                    <div className="flex flex-col gap-1.5">
-                      <p className={cx(FIELD_LABEL, "m-0")}>Planned subs</p>
-                      <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-                        {subs.map(({ starter, index, alts }) => (
-                          <li key={starter} className="flex gap-2">
-                            <span className="w-6 flex-none font-mono text-2xs leading-5 text-text-dim">
-                              {ROMAN[index]}
-                            </span>
-                            <span>
-                              <span className="font-semibold">{label(starter)}</span>
-                              <span className="text-text-dim"> ⇄ </span>
-                              {alts.map(label).join(", ")}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  {rotation.notes.trim() && (
-                    <div className="flex flex-col gap-1.5">
-                      <p className={cx(FIELD_LABEL, "m-0")}>Notes</p>
-                      <p className="m-0 whitespace-pre-line">{rotation.notes}</p>
-                    </div>
-                  )}
-                </div>
-              )}
             </section>
           );
         })}

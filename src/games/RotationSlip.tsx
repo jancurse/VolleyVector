@@ -1,7 +1,6 @@
 import type { JSX, ReactNode } from "react";
 
 import { ROLES } from "../court/roles";
-import { cx } from "../ui/styles";
 import { slipName } from "./format";
 import { ROMAN, shiftPositions, versionLabel } from "./rotation";
 import { SlipCourt } from "./SlipCourt";
@@ -85,26 +84,6 @@ export function RotationSlip({
             <span className="truncate text-sm">{liberoPlayer && slipName(liberoPlayer)}</span>
           </span>
         )}
-      </div>
-
-      <div className={cx("grid grid-cols-[repeat(6,minmax(0,1fr))_auto]", rotation ? "gap-1" : "gap-px")}>
-        {positions.map((id, index) => (
-          <div key={index} className="flex flex-col items-center rounded-xs border border-text">
-            <span className="w-full border-b border-text/25 text-center font-mono text-2xs text-text-dim">
-              {ROMAN[index]}
-            </span>
-            <span className="py-0.5 font-display text-sm font-bold tabular-nums">{at(id)?.number ?? " "}</span>
-          </div>
-        ))}
-        <div
-          className={cx("flex flex-col items-center rounded-xs border-2 px-1", rotation && "ml-1")}
-          style={{ borderColor: ROLES.libero.fill }}
-        >
-          <span className="w-full text-center font-mono text-2xs" style={{ color: ROLES.libero.fill }}>
-            L
-          </span>
-          <span className="py-0.5 font-display text-sm font-bold tabular-nums">{liberoPlayer?.number ?? " "}</span>
-        </div>
       </div>
 
       <div className="flex items-end gap-2 pt-1 text-2xs text-text-dim">
