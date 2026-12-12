@@ -252,7 +252,7 @@ describe("GamePage as a coach", () => {
 test("the overview places every squad player at their position by short name, outsides in both zones", () => {
   renderPage(false);
 
-  const overview = screen.getByRole("article", { name: "Overview" });
+  const overview = screen.getByRole("article", { name: "Overview, Setter in I" });
 
   expect(within(overview).getAllByText("Kim")).toHaveLength(2);
   expect(within(overview).getAllByText("Lena Vogt")).toHaveLength(1);

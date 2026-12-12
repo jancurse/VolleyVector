@@ -506,7 +506,8 @@ export const GUIDE_TOPICS: GuideTopic[] = [
         steps: [
           "Under **Print versions**, choose which rotations of the line-up to print (e.g. the one you serve in and the one you receive in).",
           "Press **Print slips**.",
-          "Switch the squad list and the overview on or off at the top, then print from your browser.",
+          "At the top, switch the squad list on or off, pick which overviews to print under **Overview, setter in**, and choose how many blank slips to add for filling in by hand.",
+          "Print from your browser.",
         ],
       },
       {
