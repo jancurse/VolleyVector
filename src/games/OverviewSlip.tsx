@@ -33,13 +33,14 @@ function PlayerLines({ players }: { players: readonly RosterPlayer[] }): JSX.Ele
 
 export function OverviewSlip({ teamName, squad, shift, onRotate, compact }: OverviewSlipProps): JSX.Element {
   const { roles, zones, liberos } = overviewZones(squad, shift);
+  const stamp = `Setter in ${ROMAN[roles.indexOf("setter")]}`;
 
   return (
     <SlipFrame
       caption="Overview"
       title={teamName}
-      stamp={`Setter in ${ROMAN[roles.indexOf("setter")]}`}
-      ariaLabel="Overview"
+      stamp={stamp}
+      ariaLabel={`Overview, ${stamp}`}
       onRotate={onRotate}
       compact={compact}
     >

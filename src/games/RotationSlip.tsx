@@ -1,26 +1,28 @@
 import type { JSX, ReactNode } from "react";
 
 import { ROLES } from "../court/roles";
+import { cx } from "../ui/styles";
 import { slipName } from "./format";
 import { ROMAN, shiftPositions, versionLabel } from "./rotation";
 import { SlipCourt } from "./SlipCourt";
 import { SlipFrame } from "./SlipFrame";
 import type { Rotation, RosterPlayer } from "./types";
 
-// A rotation at one shift as a paper slip. Each zone shows its role code so it reads in greyscale.
+// A rotation at one shift as a paper slip, or without a rotation a blank one to fill in by hand. Each zone
+// shows its role code so it reads in greyscale.
 // The editor passes `zone` and `libero` to wrap those cells in pickers; print passes `compact`.
 type RotationSlipProps = {
   teamName: string;
-  rotation: Rotation;
-  players: ReadonlyMap<string, RosterPlayer>;
-  shift: number;
+  rotation?: Rotation;
+  players?: ReadonlyMap<string, RosterPlayer>;
+  shift?: number;
   onRotate?: (steps: number) => void;
   zone?: (index: number, content: ReactNode) => ReactNode;
   libero?: (content: ReactNode) => ReactNode;
   compact?: boolean;
 };
 
-function ZonePlayer({ player }: { player: RosterPlayer | undefined }): JSX.Element {
+function ZonePlayer({ player, empty }: { player: RosterPlayer | undefined; empty: string }): JSX.Element {
   return (
     <span className="relative flex min-w-0 flex-col items-center justify-center gap-0.5 px-1 pt-4 pb-1.5">
       {player && (
@@ -32,7 +34,7 @@ function ZonePlayer({ player }: { player: RosterPlayer | undefined }): JSX.Eleme
         </span>
       )}
       <span className="font-display text-display-md font-extrabold leading-none tabular-nums">
-        {player ? player.number : "–"}
+        {player ? player.number : empty}
       </span>
       <span className="line-clamp-2 max-w-full text-center text-2xs leading-tight break-words">
         {player ? slipName(player) : " "}
@@ -44,28 +46,32 @@ function ZonePlayer({ player }: { player: RosterPlayer | undefined }): JSX.Eleme
 export function RotationSlip({
   teamName,
   rotation,
-  players,
-  shift,
+  players = new Map(),
+  shift = 0,
   onRotate,
   zone = (_, content) => content,
   libero = (content) => content,
   compact,
 }: RotationSlipProps): JSX.Element {
-  const positions = shiftPositions(rotation.positions, shift);
-  const at = (id: string | null) => (id ? players.get(id) : undefined);
-  const liberoPlayer = at(rotation.libero);
-  const label = versionLabel(rotation, players, shift);
+  const positions = rotation ? shiftPositions(rotation.positions, shift) : ROMAN.map(() => null);
+  const at = (id: string | null | undefined) => (id ? players.get(id) : undefined);
+  const liberoPlayer = at(rotation?.libero);
+  const label = rotation ? versionLabel(rotation, players, shift) : "Setter in __";
+  const empty = rotation ? "–" : " ";
 
   return (
     <SlipFrame
       caption="Rotation"
       title={teamName}
       stamp={label}
-      ariaLabel={`${rotation.name}, ${label}`}
+      ariaLabel={rotation ? `${rotation.name}, ${label}` : "Blank rotation"}
       onRotate={onRotate}
       compact={compact}
     >
-      <SlipCourt compact={compact} zone={(index) => zone(index, <ZonePlayer player={at(positions[index])} />)} />
+      <SlipCourt
+        compact={compact}
+        zone={(index) => zone(index, <ZonePlayer player={at(positions[index])} empty={empty} />)}
+      />
 
       <div className="grid overflow-hidden rounded-xs border-2" style={{ borderColor: ROLES.libero.fill }}>
         {libero(
@@ -74,14 +80,14 @@ export function RotationSlip({
               L
             </span>
             <span className="font-display text-display-md font-extrabold leading-none tabular-nums">
-              {liberoPlayer?.number ?? "–"}
+              {liberoPlayer?.number ?? empty}
             </span>
             <span className="truncate text-sm">{liberoPlayer && slipName(liberoPlayer)}</span>
           </span>
         )}
       </div>
 
-      <div className="grid grid-cols-[repeat(6,minmax(0,1fr))_auto] gap-1">
+      <div className={cx("grid grid-cols-[repeat(6,minmax(0,1fr))_auto]", rotation ? "gap-1" : "gap-px")}>
         {positions.map((id, index) => (
           <div key={index} className="flex flex-col items-center rounded-xs border border-text">
             <span className="w-full border-b border-text/25 text-center font-mono text-2xs text-text-dim">
@@ -91,7 +97,7 @@ export function RotationSlip({
           </div>
         ))}
         <div
-          className="ml-1 flex flex-col items-center rounded-xs border-2 px-1"
+          className={cx("flex flex-col items-center rounded-xs border-2 px-1", rotation && "ml-1")}
           style={{ borderColor: ROLES.libero.fill }}
         >
           <span className="w-full text-center font-mono text-2xs" style={{ color: ROLES.libero.fill }}>

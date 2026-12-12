@@ -7,7 +7,8 @@ import { cx } from "../ui/styles";
 // The paper sheet every rotation slip shares: a caption and title, the version stamp (flanked by rotate
 // buttons when `onRotate` is given, hidden in print), then the slip's body. A slip is always ink on white,
 // so it pins the light theme for itself and reads the same on screen, in dark mode, and on paper. `compact`
-// tightens the spacing so more slips fit a printed page.
+// tightens the spacing so more slips fit a printed page. On a slip too narrow for both, the stamp drops under
+// the title.
 type SlipFrameProps = {
   caption: string;
   title: string;
@@ -37,12 +38,12 @@ export function SlipFrame({
       )}
       aria-label={ariaLabel}
     >
-      <header className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-col gap-1">
+      <header className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-1 basis-20 flex-col gap-1">
           <p className="m-0 font-mono text-2xs font-bold tracking-[0.16em] text-text-dim uppercase">{caption}</p>
           <p className="m-0 font-display text-display-xs font-bold leading-tight break-words">{title}</p>
         </div>
-        <div className="flex flex-none items-center gap-1">
+        <div className="ml-auto flex flex-none items-center gap-1">
           {onRotate && (
             <IconButton
               variant="plain"

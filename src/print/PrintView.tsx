@@ -36,7 +36,7 @@ export function PrintView({ title, onBack, options, children }: PrintViewProps):
         <Button variant="text" size="sm" className="pl-0" onClick={onBack}>
           ← Back
         </Button>
-        <span className="flex items-center gap-2">
+        <span className="flex flex-wrap items-center justify-end gap-2">
           {options}
           <Button variant="primary" onClick={() => window.print()}>
             <Printer size={15} aria-hidden="true" />
