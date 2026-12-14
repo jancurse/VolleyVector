@@ -32,7 +32,7 @@ Sketch both options in the tracker's **Draft with AI…** dialog for Codex and C
 - **Packaged skill.** Offer a downloadable skill and a short prompt with the selected set context. Bundle a standalone script the agent can run to check the draft and fix errors before returning it. Check timestamps, serves, allowed skills and player references. The script cannot verify what happened on court.
 - **Standalone prompt.** Let the coach copy all the instructions, rules, example and selected context in one step. Include a self-check that requires no installed skill, script or repository files.
 
-Show both options with the guidance “Use Astra 6.3 for now. Results with other models may be unreliable.” Investigation 007 records one useful Astra draft. It does not record the version or establish comparative reliability.
+Show “Astra 6.3 only” in the dialog and in both sets of instructions. Limit the investigation to Astra 6.3.
 
 ### Choose context from the current set
 
