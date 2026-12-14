@@ -34,6 +34,22 @@ Sketch both options in the tracker's **Draft with AI…** dialog for Codex and C
 
 Show “Astra 6.3 only” in the dialog and in both sets of instructions. Limit the investigation to Astra 6.3.
 
+### Compare video passes
+
+Use the same short labelled clip to compare identifying players while tagging touches with assigning players in a separate pass. Check what a targeted replay of uncertain moments adds. Compare missed and extra touches, wrong skills, wrong players and time spent drafting and correcting. Score player assignments only where the identity is known. Record which steps helped and where the evidence is inconclusive.
+
+### Keep the development skill in sync
+
+The development skill should inherit every update to the released skill and add a review of its own work. When an unlisted technique helps or the coach corrects the agent, suggest a specific change to the shared instructions. Describe the observation, proposed wording and how to test it without identifying anyone. Distinguish a one-off correction from a reusable rule. Leave changes for review and skip suggestions when there is no evidence.
+
+Check that an update to the shared rules reaches both skill variants and the standalone prompt. Only the development skill should suggest improvements.
+
+### Identify outdated instructions
+
+Give each release a version. Include the version and variant in every agent answer and in the returned draft, separate from the JSON format version. The development skill should identify its base release and development revision. The standalone prompt should report the version of the rules it contains.
+
+Investigate how the app can flag older instructions at import while accepting compatible files. Check current, older, newer and missing versions. Show how the coach can get the current instructions without losing work.
+
 ### Choose context from the current set
 
 - Offer **Include lineup** and **Include starting rotation** as independent options. Default each to on when its information exists and off otherwise.
@@ -56,6 +72,8 @@ Walk through a rally with and without lineup context. Match Player 1 to the set'
 
 ### Acceptance Criteria
 
+- Report which video passes helped and the evidence for each recommendation.
+- Show a synthetic development suggestion after a correction and an example of an outdated skill warning for a compatible draft.
 - Show an example of each handoff and identify where the current tracker loses information or replaces data.
 - Show the prompt defaults for an empty set, a set with players only and a set with a complete starting rotation.
 - Show how one review covers every player in either workflow and leaves no drafted touch unassigned.
