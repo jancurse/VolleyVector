@@ -36,13 +36,15 @@ Show “Astra 6.3 only” in the dialog and in both sets of instructions. Limit 
 
 ### Limit the investigation
 
-Use one short local video example for exploration. Reserve a few additional local clips for testing the most promising approach. Reuse the same footage and outputs where possible. Skip YouTube links and a full dataset sweep.
+Use one short local video example for exploration. Reserve a few additional local clips for testing the most promising approach. Reuse the same footage and outputs where possible. Skip a full dataset sweep.
+
+As a separate feasibility check, give Astra 6.3 a YouTube link and a short time range covering one rally. Check whether it can inspect the footage directly and identify visible contacts with timestamps. Verify the sequence against the footage. Access to page text or captions alone is insufficient. Record any limitations without blocking the local workflow. Keep the link out of Git.
 
 Study first imports into a set with no existing draft or recorded play. Preserve its setup. Exclude re-imports and merging partially reviewed drafts.
 
 ### Investigate why rallies end
 
-Keep the tracker's existing winner inference from the next server. Investigate suggesting a reason such as a kill, ace or error. Check whether each reason belongs on the final touch or a separate point under @src/stats/codes.ts. Leave unclear endings open for review, including the last rally when there is no next serve. Exclude score detection.
+Keep the tracker's existing winner inference from the next server and automatic match scoring. Investigate suggesting a reason such as a kill, ace or error. Check whether each reason belongs on the final touch or a separate point under @src/stats/codes.ts. Leave unclear endings open for review, including the last rally when there is no next serve. Exclude grading individual touches, such as rating the quality of a pass.
 
 ### Compare video passes
 
