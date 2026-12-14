@@ -15,7 +15,7 @@
 ### Open Issues
 
 - Can one draft file carry both generic and named suggestions alongside the touches without replacing any set data?
-- Which lineup should the game page copy when the set differs from the game's first rotation?
+- What counts as an existing starting rotation? A new set defaults to rotation 1 even with no starters.
 - Should the review show each player's role, starting rotation position or both?
 
 ### Trace both workflows
@@ -23,7 +23,14 @@
 Today, **Import JSON…** replaces the set's lineup and player list with the file's. The draft reader discards player suggestions. Trace what would need to change for a coach to open the intended set, upload the skill's draft and step through pending touches with **Next contact**.
 
 - **A. Video alone.** Follow a visible jersey number or a consistent label such as Player 1 across rallies. Keep placeholders out of the squad.
-- **B. Video with game context.** Sketch text a coach could copy from the game page and paste into the skill. Check which names, game-specific jersey numbers, starting positions, libero and substitutes the skill needs. Try an unreadable number and a mismatch between the copied lineup and the set.
+- **B. Video with set context.** Check how the skill uses player names, game-specific jersey numbers and starting positions. Try an unreadable number and a mismatch between the copied context and the set at import.
+
+### Copy the agent prompt
+
+Sketch how the tracker's **Draft with AI…** action would give the coach a prompt to copy into Codex or ChatGPT with the video. Use the current set as the source. Include instructions for returning a draft the coach can import.
+
+- Offer **Include lineup** and **Include starting rotation** as independent options. Default each to on when its information exists and off otherwise.
+- Check all four combinations. With lineup off, keep names out of the entire prompt, including any rotation details. With starting rotation off, omit the starting order.
 
 ### Review players once
 
@@ -41,6 +48,7 @@ Walk through a rally with and without lineup context. Match Player 1 to the set'
 ### Acceptance Criteria
 
 - Show an example of each handoff and identify where the current tracker loses information or replaces data.
+- Show the prompt defaults for an empty set, a set with players only and a set with a complete starting rotation.
 - Show how one review covers every player in either workflow and leaves no drafted touch unassigned.
 - Account for every rally, team contact and opponent serve in the source draft. Distinguish visual suggestions, inferred servers and tentative assignments.
 - Explain how both paths would preserve the game and set lineups, squad and recorded events while keeping unconfirmed touches out of published stats.
