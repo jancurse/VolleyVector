@@ -14,7 +14,7 @@
 
 ### Open Issues
 
-- Can one draft file carry both generic and named suggestions alongside the touches without replacing any set data?
+- Can one draft file carry both generic and named suggestions alongside the touches while preserving set setup?
 - What counts as an existing starting rotation? A new set defaults to rotation 1 even with no starters.
 - Should the review show each player's role, starting rotation position or both?
 
@@ -33,6 +33,16 @@ Sketch both options in the tracker's **Draft with AI…** dialog for Codex and C
 - **Standalone prompt.** Let the coach copy all the instructions, rules, example and selected context in one step. Include a self-check that requires no installed skill, script or repository files.
 
 Show “Astra 6.3 only” in the dialog and in both sets of instructions. Limit the investigation to Astra 6.3.
+
+### Limit the investigation
+
+Use one short local video example for exploration. Reserve a few additional local clips for testing the most promising approach. Reuse the same footage and outputs where possible. Skip YouTube links and a full dataset sweep.
+
+Study first imports into a set with no existing draft or recorded play. Preserve its setup. Exclude re-imports and merging partially reviewed drafts.
+
+### Investigate why rallies end
+
+Keep the tracker's existing winner inference from the next server. Investigate suggesting a reason such as a kill, ace or error. Check whether each reason belongs on the final touch or a separate point under @src/stats/codes.ts. Leave unclear endings open for review, including the last rally when there is no next serve. Exclude score detection.
 
 ### Compare video passes
 
@@ -78,12 +88,13 @@ Walk through a rally with and without lineup context. Match Player 1 to the set'
 - Show the prompt defaults for an empty set, a set with players only and a set with a complete starting rotation.
 - Show how one review covers every player in either workflow and leaves no drafted touch unassigned.
 - Account for every rally, team contact and opponent serve in the source draft. Distinguish visual suggestions, inferred servers and tentative assignments.
-- Explain how both paths would preserve the game and set lineups, squad and recorded events while keeping unconfirmed touches out of published stats.
+- Show how to review suggested endings without counting a point twice or inventing a reason.
+- Explain how both paths would preserve the game and set lineups and squad while keeping unconfirmed touches out of published stats.
 - Identify what the skill alone can deliver and which steps require app changes.
 
 ## Follow-ups
 
-_None._
+- Investigate re-importing a draft after review has started without losing corrections.
 
 ## Implementation Notes
 
