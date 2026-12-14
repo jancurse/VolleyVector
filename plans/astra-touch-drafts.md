@@ -25,9 +25,16 @@ Today, **Import JSON…** replaces the set's lineup and player list with the fil
 - **A. Video alone.** Follow a visible jersey number or a consistent label such as Player 1 across rallies. Keep placeholders out of the squad.
 - **B. Video with set context.** Check how the skill uses player names, game-specific jersey numbers and starting positions. Try an unreadable number and a mismatch between the copied context and the set at import.
 
-### Copy the agent prompt
+### Offer two ways to draft without repository access
 
-Sketch how the tracker's **Draft with AI…** action would give the coach a prompt to copy into Codex or ChatGPT with the video. Use the current set as the source. Include instructions for returning a draft the coach can import.
+Sketch both options in the tracker's **Draft with AI…** dialog for Codex and ChatGPT. Both must explain how to inspect the video, track players, flag uncertainty and return the same importable JSON. Include the complete format, timing rules and a synthetic example. Check that the rules stay consistent across both options.
+
+- **Packaged skill.** Offer a downloadable skill and a short prompt with the selected set context. Bundle a standalone script the agent can run to check the draft and fix errors before returning it. Check timestamps, serves, allowed skills and player references. The script cannot verify what happened on court.
+- **Standalone prompt.** Let the coach copy all the instructions, rules, example and selected context in one step. Include a self-check that requires no installed skill, script or repository files.
+
+Show both options with the guidance “Use Astra 6.3 for now. Results with other models may be unreliable.” Investigation 007 records one useful Astra draft. It does not record the version or establish comparative reliability.
+
+### Choose context from the current set
 
 - Offer **Include lineup** and **Include starting rotation** as independent options. Default each to on when its information exists and off otherwise.
 - Check all four combinations. With lineup off, keep names out of the entire prompt, including any rotation details. With starting rotation off, omit the starting order.
@@ -42,6 +49,8 @@ Every drafted touch must carry a named player or a consistent placeholder, even 
 - Allow a correction on an individual touch without changing the other assignments. Do not require player confirmation on each play.
 
 ### Testing
+
+Assess both options in fresh sessions without the repository. Check whether each host can inspect the video repeatedly, run the packaged validator where applicable and return a file. Compare the validator and tracker on valid and deliberately invalid synthetic drafts. Record any steps that require tools beyond the prompt or package.
 
 Walk through a rally with and without lineup context. Match Player 1 to the set's libero and check every pending Player 1 touch. For a block and a dig half a second apart attributed to the same player, correct the block and check that the dig keeps its assignment. Trace what survives saving and reopening the draft.
 
