@@ -10,8 +10,7 @@ import { Field } from "../../ui/Field";
 import { CALLOUT_WARN, FOOTNOTE, PANEL_TITLE, SUBPANEL } from "../../ui/styles";
 import { ToggleGroup } from "../../ui/ToggleGroup";
 import { useCopyLabel } from "../../ui/useCopyLabel";
-import { coachPrompt, hasRotation, setContext, skillZip } from "../astra/instructions";
-import { RELEASE } from "../astra/release";
+import { coachPrompt, hasRotation, setContext, skillFilename, skillZip } from "../astra/instructions";
 import { readTime } from "../setDraft";
 import type { MatchMeta } from "../types";
 import { DraftImport } from "./DraftImport";
@@ -130,11 +129,7 @@ export function AiDraftDialog({
           <Button disabled={!context} onClick={() => context && short.copy(coachPrompt(context, false))}>
             {short.copied ? "Copied" : "Copy prompt"}
           </Button>
-          <Button
-            variant="ghost"
-            paired
-            onClick={() => download(skillZip(), `touch-draft-${RELEASE}.zip`, "application/zip")}
-          >
+          <Button variant="ghost" paired onClick={() => download(skillZip(), skillFilename(), "application/zip")}>
             <Download size={15} aria-hidden="true" /> Download skill
           </Button>
           <Button
@@ -150,7 +145,7 @@ export function AiDraftDialog({
             <Button
               variant="text"
               paired
-              onClick={() => download(skillZip(true), "touch-draft-dev.zip", "application/zip")}
+              onClick={() => download(skillZip(true), skillFilename(true), "application/zip")}
             >
               Download development skill
             </Button>
