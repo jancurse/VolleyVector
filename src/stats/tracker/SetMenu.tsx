@@ -9,6 +9,7 @@ import type { MatchMeta } from "../types";
 type SetMenuProps = {
   meta: MatchMeta;
   hasEvents: boolean;
+  hasDraft?: boolean;
   /** A locked set: nothing here may change it. */
   locked: boolean;
   onMeta: (meta: Partial<MatchMeta>) => void;
@@ -26,6 +27,7 @@ type SetMenuProps = {
 export function SetMenu({
   meta,
   hasEvents,
+  hasDraft,
   locked,
   onMeta,
   onExport,
@@ -60,7 +62,7 @@ export function SetMenu({
         </MenuItem>
         <MenuItem onClick={() => statsFiles.current?.click()}>Stats and highlights from set files…</MenuItem>
         <MenuSeparator />
-        <MenuItem onClick={() => onExport("json")} disabled={!hasEvents}>
+        <MenuItem onClick={() => onExport("json")} disabled={!hasEvents && !hasDraft}>
           Export JSON
         </MenuItem>
         <MenuItem onClick={() => onExport("csv")} disabled={!hasEvents}>

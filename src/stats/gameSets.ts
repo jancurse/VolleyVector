@@ -65,6 +65,16 @@ export function renamePlayers(data: AppData, renames: ReadonlyMap<string, string
 
   return {
     ...data,
+    ...(data.draft?.astra && {
+      draft: {
+        ...data.draft,
+        astra: {
+          ...data.draft.astra,
+          players: data.draft.astra.players.map((p) => (p.match ? { ...p, match: name(p.match) } : p)),
+        },
+        contacts: data.draft.contacts.map((c) => (c.override ? { ...c, override: name(c.override) } : c)),
+      },
+    }),
     players: [...new Set(data.players.map(name))],
     events: data.events.map((e) =>
       e.kind === "touch"

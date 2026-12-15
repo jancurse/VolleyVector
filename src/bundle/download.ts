@@ -1,5 +1,5 @@
 /** Save `content` as a file named `filename`, through a temporary link. */
-export function download(content: string, filename: string, type: string): void {
+export function download(content: string | Uint8Array<ArrayBuffer>, filename: string, type: string): void {
   const url = URL.createObjectURL(new Blob([content], { type }));
   const anchor = document.createElement("a");
 

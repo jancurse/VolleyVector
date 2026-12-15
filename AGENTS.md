@@ -20,7 +20,7 @@ VolleyVector is a single-page React 19 + TypeScript + Vite app for building, bro
 - `src/bundle/`: the portable JSON bundle format (types, serialize, parse), the export menu, the import and replace-from-JSON dialogs, and the dev-only draft preview.
 - `src/print/`: the chrome-free print surface that renders a board or note as a paper handout, and a game as rotation slips.
 - `src/games/`: a team's roster and games: the model, the pure rotation operations, the stores, the games list and game page, the squad picker, the rotation editor and player picker, the rotation and overview slips, and the game share link with its read-only view.
-- `src/stats/`: the stats tracker: the set model (`AppData` version 2, with an optional draft) and its pure rally, entry, and export logic; the model run that finds a set's rallies, calling Google's API from the browser on the coach's own key (`draftModel.ts`); the tracker and its panels (`tracker/`); the saving engine (`sync/`); the stats page with its dashboard (`dashboard/`, plus the standalone export build), highlights (`highlights/`), and match report (`report/`); and set-file import (`import/`). The games' own set list is `src/games/GameSets.tsx`.
+- `src/stats/`: the stats tracker: the set model (`AppData` version 2, with an optional draft) and its pure rally, entry, and export logic; the Astra skill, prompt and touch draft import (`astra/`); the tracker and its panels (`tracker/`); the saving engine (`sync/`); the stats page with its dashboard (`dashboard/`, plus the standalone export build), highlights (`highlights/`), and match report (`report/`); and set-file import (`import/`). The games' own set list is `src/games/GameSets.tsx`.
 - `src/library/`: the browse surface, board grid, cards, and type/tag filtering.
 - `src/notes/`: the note-tree model, operations, store, sidebar, the note view/editor, and the board view's appears-in backlinks. (Server-side, notes live in the legacy-named `topics` table.)
 - `src/history/`: the revision list, the read-only board and note history views, the structured board/note diff, and the revision-loading hooks.
@@ -110,6 +110,7 @@ The repo enables the following Claude Code tools (binaries to install are in @do
 
 ### Git and Shell
 
+- Never commit, push or post real player or coach names, identifiable match details, video links or frames, or other personal data to GitHub. Keep real data in untracked local files. Use synthetic examples and ask if unsure whether a name is fictional.
 - Do not write to GitHub (push, open, merge or close a PR, comment) unless the user asks. Read the **open-pr** skill before opening a PR.
 - Before rewriting history (rebase, reset, amend), make a local backup: a backup branch or a stash.
 - **Commit messages:** an imperative subject under ~70 characters, a body only when the change needs explaining, and no file lists or process narration.

@@ -1,5 +1,4 @@
-import { loadDraft, moveContact, readDraft, withDraft } from "./setDraft";
-import type { ModelDraft } from "./setDraft";
+import { moveContact, readDraft, withDraft } from "./setDraft";
 import type { AppData, MatchEvent, MatchMeta, SetDraft } from "./types";
 
 const HISTORY_LIMIT = 200;
@@ -112,7 +111,7 @@ export type State = {
   data: AppData;
   past: AppData[];
   future: AppData[];
-  /** The row being moved in time, or a model's draft being added, so a run of them is one step to undo. */
+  /** The row being moved in time, so a run of moves is one step to undo. */
   moving?: string;
 };
 
@@ -120,8 +119,6 @@ export type Action =
   /** Record an event. `contact` is the draft contact it describes. */
   | { type: "addEvent"; event: MatchEvent; contact?: number }
   | { type: "setDraft"; draft: SetDraft | undefined }
-  /** Add what a model found to the draft, beside what it holds. */
-  | { type: "addDraft"; model: ModelDraft }
   | { type: "updateEvent"; event: MatchEvent }
   | { type: "deleteEvent"; id: number }
   /** Move a recorded event or a draft contact in time. */
@@ -148,8 +145,6 @@ function apply(data: AppData, action: Action): AppData | null {
     }
     case "setDraft":
       return withDraft(data, action.draft);
-    case "addDraft":
-      return withDraft(data, loadDraft(data, action.model));
     case "updateEvent":
       return { ...data, events: data.events.map((e) => (e.id === action.event.id ? action.event : e)) };
     case "deleteEvent":
@@ -222,9 +217,8 @@ export function reducer(state: State, action: Action): State {
     return { data, past: state.past.map(edited), future: state.future.map(edited) };
   }
 
-  // A run of moves of one row is one step to undo, and so is a model's run, which adds its rallies one by one.
-  const moving =
-    action.type === "move" ? `${action.row}-${action.id}` : action.type === "addDraft" ? "addDraft" : undefined;
+  // A run of moves of one row is one step to undo.
+  const moving = action.type === "move" ? `${action.row}-${action.id}` : undefined;
 
   if (moving && moving === state.moving) return { ...state, data, future: [] };
 

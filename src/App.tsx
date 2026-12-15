@@ -423,6 +423,7 @@ export function App(): JSX.Element {
         key={heldSet.setId}
         setId={heldSet.setId}
         game={heldSet.game}
+        roster={roster.players}
         teamName={heldSet.teamName}
         userId={heldSet.userId}
         finished={heldSummary?.finished ?? heldSet.finished ?? false}

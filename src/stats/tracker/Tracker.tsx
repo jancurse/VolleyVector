@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useReducer, useState } from "react";
 import type { JSX, ReactNode } from "react";
 import { Check, Lock, Maximize2, Minimize2, PanelBottom, PanelRight, Redo2, Undo2 } from "lucide-react";
 
+import type { RosterPlayer } from "../../games/types";
 import { GuideLink } from "../../guide/GuideLink";
 import { Button } from "../../ui/Button";
 import { IconButton } from "../../ui/IconButton";
@@ -32,28 +33,18 @@ import {
 } from "../draft";
 import type { Draft, Field } from "../draft";
 import { download } from "../../bundle/download";
-import type { ModelProgress } from "../draftModel";
 import { exportFilename, toCsv, toJson } from "../exporters";
 import { deriveRallies, predictPlayer } from "../rallies";
 import { toReportSet } from "../reportSet";
 import { neighbour, openingRally, sameRow, stepRow, timeline } from "../timeline";
 import type { TimelineItem } from "../timeline";
-import {
-  addMark,
-  dropContacts,
-  dropRally,
-  pendingContacts,
-  removeContact,
-  serveJump,
-  serveStandIns,
-} from "../setDraft";
+import { addMark, dropMarks, dropRally, pendingContacts, removeContact, serveJump, serveStandIns } from "../setDraft";
 import { isTyping } from "../typing";
 import { emptyData, initState, newId, nextSetData, parseImport, reducer } from "../store";
 import type { Action } from "../store";
 import type { AppData, DraftContact, Rally, ReportSet, Skill, Team } from "../types";
 import { FRAME, STEP, usePlayer } from "../usePlayer";
 import { extractYoutubeId } from "../youtube";
-import { AiProgress } from "./AiProgress";
 import { EventLog } from "./EventLog";
 import { OpponentEntry } from "./OpponentEntry";
 import { PlayersDialog } from "./PlayersDialog";
@@ -86,6 +77,7 @@ type TheirEntry = { timestamp: number; editingId?: number };
 type TrackerProps = {
   /** The set as loaded. */
   initial: AppData;
+  roster?: readonly RosterPlayer[];
   /** Our team's name and the opponent's, for the scoreboard. */
   names: { us: string; them: string };
   /** Whether the app's sidebar and top bar are hidden, and how to switch that; absent where there are none. */
@@ -111,6 +103,7 @@ type TrackerProps = {
 /** Recording one set from its video, by keyboard or by click. */
 export function Tracker({
   initial,
+  roster = [],
   names,
   focus = false,
   onFocus,
@@ -157,13 +150,9 @@ export function Tracker({
   // The contact the open entry describes.
   const reviewed =
     checking && (theirs || draft?.editingId === null) ? contacts.find((c) => c.id === checking.id) : undefined;
-  // A model's run on the set's video. It carries on with its dialog closed, and its rallies load as they finish.
   const [aiOpen, setAiOpen] = useState(false);
   // Once opened, the dialog stays mounted, so it closes with its animation.
   const [aiLoaded, setAiLoaded] = useState(false);
-  const [aiRun, setAiRun] = useState<ModelProgress | "rallies" | null>(null);
-  const [aiError, setAiError] = useState<string | null>(null);
-  const aiStop = useRef<AbortController | null>(null);
   // The sets shown in the stats and highlights or in the report: this one, or several loaded from files.
   const [statsView, setStatsView] = useState<ReportSet[] | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -459,14 +448,23 @@ export function Tracker({
   const nudge = (by: number) => moveRow((from) => from + by);
   const stamp = () => moveRow(() => player.getTime());
 
-  /** Show a draft contact and open its entry: ours, or the opponent's on a set that records their touches. */
+  /**
+   * Open a draft contact at its time. A serve the draft gives them opens as their entry, with or without detailed
+   * stats. Any other starts an entry with the player the draft suggests.
+   */
   const openContact = (c: DraftContact, opts: { player?: string; stat?: Skill; type?: string } = {}) => {
     player.seek(c.time);
 
-    if (c.side === "them" && detailed) {
+    if (c.side === "them" && (detailed || c.skill === "serve")) {
       setPendingPoint(null);
       setTheirs({ timestamp: c.time });
-    } else startEntry(opts, c.time, c.skill);
+    } else {
+      const person = data.draft?.astra?.players.find((p) => p.id === c.player);
+      const match = c.override ?? person?.match;
+      const playerName = match && data.players.includes(match) ? match : "";
+
+      startEntry({ ...opts, player: opts.player ?? (c.player ? playerName : undefined) }, c.time, c.skill);
+    }
   };
 
   // Open the contact `checking` names, or the next one in time once that one is saved or deleted, so its
@@ -516,7 +514,18 @@ export function Tracker({
 
     // New stats save themselves as soon as the last field is filled in.
     if (next.editingId === null && next.stat !== "misc" && isComplete(next)) commit(next);
-    else setDraft(next);
+    else {
+      if (field === "player" && reviewed?.player && data.draft) {
+        dispatch({
+          type: "setDraft",
+          draft: {
+            ...data.draft,
+            contacts: data.draft.contacts.map((c) => (c.id === reviewed.id ? { ...c, override: value } : c)),
+          },
+        });
+      }
+      setDraft(next);
+    }
   };
 
   /** Esc: close this entry. A contact it described stays in the draft, to describe later. */
@@ -537,8 +546,19 @@ export function Tracker({
     setTheirs(null);
   };
 
+  /** Remove a rally the model got wrong, and close the entry if the contact it describes went with it. */
+  const removeRally = (start: number) => {
+    const next = dropRally(data.draft, start);
+
+    dispatch({ type: "setDraft", draft: next });
+    if (!reviewed || next?.contacts.some((c) => c.id === reviewed.id)) return;
+
+    setDraft(null);
+    setTheirs(null);
+  };
+
   const clearMarks = () => {
-    dispatch({ type: "setDraft", draft: dropContacts(data.draft, "marks") });
+    dispatch({ type: "setDraft", draft: dropMarks(data.draft) });
     if (checking) cancel();
   };
 
@@ -1025,47 +1045,6 @@ export function Tracker({
     setStatsView(sets);
   };
 
-  const runAi = async (key: string, from: number, to: number | undefined) => {
-    const controller = new AbortController();
-
-    aiStop.current = controller;
-    setAiError(null);
-    setAiRun("rallies");
-    dispatch({ type: "setDraft", draft: dropContacts(data.draft, "model") });
-    try {
-      const { runModel } = await import("../draftModel");
-      const run = await runModel({
-        key,
-        url: data.meta.youtubeUrl,
-        meta: data.meta,
-        from,
-        to,
-        signal: controller.signal,
-        onProgress: setAiRun,
-        onRally: (model) => apply({ type: "addDraft", model }),
-      });
-
-      setNotice(
-        run.rallies
-          ? `AI draft ready: ${run.rallies} ${run.rallies === 1 ? "rally" : "rallies"}, for about $${run.cost.toFixed(2)}.` +
-              (run.served < run.rallies ? ` Rallies without a guess at who serves: ${run.rallies - run.served}.` : "")
-          : "The AI found no rally in that part of the video."
-      );
-    } catch (e) {
-      if (!controller.signal.aborted) {
-        setAiError(e instanceof Error ? e.message : String(e));
-        setAiOpen(true);
-      }
-    }
-    setAiRun(null);
-  };
-
-  // A run ends with the tracker, and when the set is locked.
-  useEffect(() => () => aiStop.current?.abort(), []);
-  useEffect(() => {
-    if (locked) aiStop.current?.abort();
-  }, [locked]);
-
   const nextSet = async () => {
     if (
       !(await confirm({
@@ -1109,7 +1088,30 @@ export function Tracker({
       fill={panes}
     />
   );
-  const reviewing = reviewed ? { left: contacts.length, ai: !!reviewed.model } : null;
+  const subject = data.draft?.astra?.players.find((p) => p.id === reviewed?.player);
+  const ending = reviewed?.ending;
+  const hint =
+    ending &&
+    ("result" in ending
+      ? reviewed?.skill === draft?.stat && draft?.stat
+        ? resultLabel(draft.stat, ending.result)
+        : undefined
+      : POINT_REASONS[ending.winner].find((p) => p.id === ending.reason)?.label);
+  const unsure = [...(reviewed?.basis === "review" ? ["player"] : []), ...(reviewed?.uncertain ?? [])];
+  const reviewing = reviewed
+    ? {
+        left: contacts.length,
+        ai: !!reviewed.model,
+        detail: [
+          subject?.label,
+          reviewed.basis === "rotation" && "Server from the rotation",
+          unsure.length > 0 && "Check " + unsure.join(", "),
+          hint && "Possible ending · " + hint,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      }
+    : null;
   const actions = theirs ? (
     <OpponentEntry
       entry={theirs}
@@ -1150,11 +1152,7 @@ export function Tracker({
       onDeleteContact={() => reviewed && deleteContact(reviewed.id)}
       onStep={stepTo}
       onTheirs={startTheirs}
-      onAi={
-        !data.events.length && !contacts.length && !data.draft?.rallies.length && !aiRun
-          ? () => setAiOpen(true)
-          : undefined
-      }
+      onAi={!data.events.length && !contacts.length && !data.draft?.rallies.length ? () => setAiOpen(true) : undefined}
       court={entryCourt}
     />
   );
@@ -1171,7 +1169,7 @@ export function Tracker({
       onPick={pickRow}
       onOpen={openRow}
       onDeleteContact={deleteContact}
-      onDropRally={(start) => dispatch({ type: "setDraft", draft: dropRally(data.draft, start) })}
+      onDropRally={removeRally}
       score={
         <Scoreboard
           rally={shown[shown.length - 1]!}
@@ -1231,6 +1229,7 @@ export function Tracker({
             <SetMenu
               meta={data.meta}
               hasEvents={data.events.length > 0}
+              hasDraft={!!data.draft}
               locked={locked}
               onMeta={(meta) => dispatch({ type: "setMeta", meta })}
               onExport={exportAs}
@@ -1242,7 +1241,10 @@ export function Tracker({
               onStatsFromFiles={(files) => void statsFromFiles(files)}
               onNextSet={() => void nextSet()}
               onClear={() => void clearAll()}
-              onAi={() => setAiOpen(true)}
+              onAi={() => {
+                player.pause();
+                setAiOpen(true);
+              }}
             />
             <IconButton
               variant="plain"
@@ -1297,7 +1299,6 @@ export function Tracker({
             )}
           </div>
         </header>
-        {aiRun && <AiProgress run={aiRun} onStop={() => aiStop.current?.abort()} />}
 
         {panes ? (
           <TrackerPanes arrangement={arrangement} video={video} actions={actions} stats={stats} />
@@ -1341,14 +1342,23 @@ export function Tracker({
       {aiLoaded && (
         <Suspense fallback={null}>
           <AiDraftDialog
+            astra={{
+              data,
+              roster,
+              duration: player.duration,
+              url: player.source?.type === "file" ? player.source.url : undefined,
+              onApply: (next) => {
+                if (!data.draft?.astra && (data.events.length || data.draft)) return;
+                dispatch({ type: "setDraft", draft: next });
+                cancel();
+                setAiOpen(false);
+              },
+            }}
             open={aiOpen}
             onOpenChange={setAiOpen}
             meta={data.meta}
-            running={!!aiRun}
-            error={aiError}
             videoTime={player.getTime}
             onMeta={(meta) => dispatch({ type: "setMeta", meta })}
-            onStart={(key, from, to) => void runAi(key, from, to)}
           />
         </Suspense>
       )}

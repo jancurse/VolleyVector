@@ -41,7 +41,7 @@ export type SubEvent = {
   in: string;
 };
 
-/** What a set with detailed stats records of the opponent: their serve. */
+/** What a set records of the opponent: their serve, entered with detailed stats or imported with a draft. */
 export type OpponentSkill = "serve";
 
 /**
@@ -95,7 +95,7 @@ export type Rally = {
   /** Our rotation during this rally. */
   rotation: number;
   touches: Touch[];
-  /** The opponent's recorded touches, on a set with detailed stats. */
+  /** The opponent's recorded touches. */
   opponent: OpponentTouch[];
   winner: Team | null;
   /** The event that decided the rally, if any. */
@@ -122,13 +122,32 @@ export type DraftContact = {
   skill?: Exclude<Skill, "misc">;
   /** Placed by a model, not marked by the recorder. */
   model?: true;
+  /** Who the model says touched it: the `id` of a `DraftPlayer`. */
+  player?: string;
+  basis?: "review" | "video" | "rotation";
+  /** The set's player the recorder chose for this contact alone, by name. It wins over the draft player's `match`. */
+  override?: string;
+  uncertain?: string[];
+  ending?: { result: string } | { winner: Team; reason: string };
 };
 
 /**
  * Contacts waiting to be described, and the rallies a model found. Only the tracker reads it: rallies, the score
  * and the stats come from `events` alone. It lives in the set's working copy, never in its saved stats.
  */
-export type SetDraft = { rallies: DraftRally[]; contacts: DraftContact[] };
+export type SetDraft = { rallies: DraftRally[]; contacts: DraftContact[]; astra?: AstraInfo };
+
+export type DraftPlayer = {
+  id: string;
+  label: string;
+  number: number | null;
+  role?: string;
+  slot?: number;
+  name?: string;
+  /** The set's player this is, by name; absent while unmatched. */
+  match?: string;
+};
+export type AstraInfo = { format: 1; variant?: string; release?: string; revision?: number; players: DraftPlayer[] };
 
 export type AppData = {
   version: 2;

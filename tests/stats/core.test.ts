@@ -408,17 +408,6 @@ describe("store", () => {
     expect(reducer(undone, { type: "redo" }).data.draft?.contacts[0]?.time).toBe(8);
   });
 
-  test("a model's rallies, added one by one, are undone in one step", () => {
-    const rally = (start: number) => ({ rallies: [{ start, end: start + 8, serving: "us" as const }], contacts: [] });
-    const added = [10, 30, 50].reduce(
-      (state, start) => reducer(state, { type: "addDraft", model: rally(start) }),
-      initState(emptyData(["Mira"]))
-    );
-
-    expect(added.data.draft?.rallies).toHaveLength(3);
-    expect(reducer(added, { type: "undo" }).data.draft).toBeUndefined();
-  });
-
   test("refuses a file that is not a set export", () => {
     expect(() => parseImport([{ player: "Mira", stat: "serve", result: "ace" }])).toThrow(/Unrecognised file/);
     expect(() => parseImport({ hello: "world" })).toThrow(/Unrecognised file/);
@@ -557,7 +546,7 @@ describe("lineup and substitutions", () => {
 });
 
 describe("highlights", () => {
-  const set = (n: string, events: MatchEvent[], youtubeUrl = "https://youtu.be/SQzjcBT2DW4") => {
+  const set = (n: string, events: MatchEvent[], youtubeUrl = "https://youtu.be/abcdefghijk") => {
     const m = { ...emptyData().meta, setNumber: n, homeTeam: "V3", awayTeam: "Opal", date: "2025-11-09", youtubeUrl };
 
     return { meta: m, rallies: deriveRallies(events, m) };
@@ -590,7 +579,7 @@ describe("highlights", () => {
     expect(actions[0]).toMatchObject({
       match: `V3 vs Opal, ${formatGameDate("2025-11-09")}`,
       set: "Set 2",
-      videoId: "SQzjcBT2DW4",
+      videoId: "abcdefghijk",
     });
   });
 
@@ -601,10 +590,10 @@ describe("highlights", () => {
     expect(matchLabel(meta({ date: "2026-10-03", awayTeam: "Pumas" }))).toBe(`Pumas, ${formatGameDate("2026-10-03")}`);
     expect(matchLabel(meta({ date: "" }))).toBe("Untitled match");
     const actions = highlightActions(
-      set("1", [touch(5, "Saba", "attack", "kill")], "https://www.youtube.com/watch?v=wSSHpSYEIbY.")
+      set("1", [touch(5, "Saba", "attack", "kill")], "https://www.youtube.com/watch?v=lmnopqrstuv.")
     );
 
-    expect(actions[0]!.videoId).toBe("wSSHpSYEIbY");
+    expect(actions[0]!.videoId).toBe("lmnopqrstuv");
   });
 
   test("filters by intersecting fields, with an empty selection keeping everything", () => {
