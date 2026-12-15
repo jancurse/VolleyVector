@@ -3,6 +3,11 @@
 Dated decisions and learnings, newest first.
 Start each entry with **Decision** or **Learning**, and link the task it came from when there is one.
 
+## 2026-12-15 · Decision · Draft with AI imports touches and players from Astra
+
+**Draft with AI** no longer runs Gemini in the browser. It prepares a skill or prompt for Astra, which the coach runs with the recording, and imports the rallies, touches and player suggestions that come back. This replaces the 2026-11-22 decision that the model gives only the rallies. The coach still confirms every contact before it counts.
+Task: [tasks/007-astra-touches.md](tasks/007-astra-touches.md)
+
 ## 2026-12-13 · Learning · Astra can draft touches and suggest players
 
 On one full set, the coach found the draft useful. All 98 near-side contacts had a player suggestion, including 20 inferred servers and 14 assignments flagged for review. The tracker keeps the contacts, while the player suggestions live in a separate CSV. We have yet to measure accuracy or time saved against marking by hand.

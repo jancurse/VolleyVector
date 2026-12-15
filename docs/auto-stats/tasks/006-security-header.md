@@ -7,15 +7,16 @@ Branch: `006-security-header` · Status: planned
 Send a Content-Security-Policy header, so a malicious script that gets into the page has no easy way to send data out.
 The likeliest way in is a compromised npm package in the build.
 
-It protects the Gemini key a coach pastes for **Draft with AI** ([task 004](004-app-integration.md)), and every user's sign-in session, which the Supabase client keeps in `localStorage`.
-So it serves the whole app and can be cut from `main` and merged there, apart from the rest of this project.
+It protects every user's sign-in session, which the Supabase client keeps in `localStorage`.
+So it serves the whole app and can be cut from `main` and merged there, once `main` has the Astra version of **Draft with AI** ([investigation 007](007-astra-touches.md)).
+The version before it calls Gemini from the browser, which the policy below would block.
 
 ## Scope
 
 ### The policy
 
 - A Content-Security-Policy on every page of the app.
-- **Connections** only to the app itself, the Supabase project, and Google's Gemini API. Cut from `main` before task 004 lands, the Gemini host is added with task 004.
+- **Connections** only to the app itself and the Supabase project.
 - **Scripts** only from the app and YouTube's player.
 - **Frames** only from YouTube, **fonts and styles** only from the app and Google Fonts, and **images** only from the app.
 - No other site may frame the app or receive its forms.
@@ -41,12 +42,12 @@ Two features conflict with such a policy:
 ## Inputs
 
 - `public/_headers`, where the site's headers live, and `index.html`.
-- `src/stats/usePlayer.ts`, the one script loaded from another site, and `src/stats/draftModel.ts` for the Gemini host.
+- `src/stats/usePlayer.ts`, the one script loaded from another site.
 - `src/stats/StatsPage.tsx` for the PDF export, and `src/ui/Markdown.tsx` for images in notes.
 
 ## Spending
 
-- $0. The check of **Draft with AI** stops at the request leaving the browser, with no key.
+- $0. **Draft with AI** only prepares files and reads one back, so its check needs no model run.
 
 ## Done when
 

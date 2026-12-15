@@ -29,8 +29,8 @@ _TODO: how we know detection is good enough, for example agreement with hand-rec
 Task 001 surveyed unsupervised approaches. Its results are in [tasks/001-unsupervised-landscape.md](tasks/001-unsupervised-landscape.md).
 Task 002 tested Gemini on the whole video. Its results are in [tasks/002-gemini-video.md](tasks/002-gemini-video.md).
 Task 003 tested Gemini on the touches inside a rally. Its results are in [tasks/003-rally-touches.md](tasks/003-rally-touches.md).
-Task 004 built drafts into the tracker, with **Draft with AI** finding a set's rallies from its YouTube link. Its results are in [tasks/004-app-integration.md](tasks/004-app-integration.md).
-Investigation 007 tested Astra on a full set, including player suggestions. See [tasks/007-astra-touches.md](tasks/007-astra-touches.md).
+Task 004 built drafts into the tracker, with **Draft with AI** finding a set's rallies from its YouTube link through Gemini. Its results are in [tasks/004-app-integration.md](tasks/004-app-integration.md).
+Investigation 007 tested Astra on a full set, including player suggestions. **Draft with AI** now imports an Astra draft instead of running Gemini. See [tasks/007-astra-touches.md](tasks/007-astra-touches.md).
 
 ## Files
 

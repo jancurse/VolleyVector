@@ -63,10 +63,10 @@ Open a fresh set, load the same video and use **More actions → Import JSON…*
 The file has an empty `events` array. The tracker can step through the marks with **Next contact** or Enter while the coach fills them in.
 
 - Each `draft.rallies` entry has `start`, `end` and `serving` (`us` or `them`). Each `draft.contacts` entry has a unique `id`, `time`, `side`, `skill` and `model: true`. The serve appears in both lists at the same time.
-- [setDraft.ts](../../../src/stats/setDraft.ts) reads those fields and drops extra player fields. A name in the squad does not assign a contact. Match the CSV before editing times or skills.
+- [setDraft.ts](../../../src/stats/setDraft.ts) reads those fields. It keeps player suggestions only when the file also holds the draft's player list (`draft.astra`). A name in the squad does not assign a contact. Match the CSV before editing times or skills.
 - Once the tracker shows **Saved**, another team coach can reopen the working draft. Publishing omits pending marks from the stats. A local MP4 and the CSV stay on the coach's computer.
 
-The existing **Draft with AI** action in [draftModel.ts](../../../src/stats/draftModel.ts) still runs Gemini for rallies.
+**Draft with AI** now prepares the Astra instructions and imports the returned touches and player suggestions ([src/stats/astra/](../../../src/stats/astra/)). It no longer runs Gemini.
 This session did not establish which API can reproduce the interactive video and frame passes.
 For comparison with task 004, the unanswered question is how long a coach takes to finish and correct a set, including player changes.
 The [labelled clips](../data.md) can also separate missed touches, extra touches, wrong skills and wrong players. Check a far-side team and a different camera before generalising from this near-side set.
