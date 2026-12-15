@@ -1,0 +1,99 @@
+import { strToU8, zipSync } from "fflate";
+
+import { sameName } from "../gameSets";
+import { sceneText } from "../setDraft";
+import type { AppData } from "../types";
+import type { RosterPlayer } from "../../games/types";
+import rules from "./rules.md?raw";
+import checker from "./check.py?raw";
+
+export const RELEASE = "1.1.0";
+const REVISION = 1;
+
+export function instructions(variant: "release" | "development" | "standalone"): string {
+  const dev = variant === "development";
+  const header = [variant, RELEASE, dev ? "revision " + REVISION : ""].join(" ").trim();
+  const check =
+    "Run python3 check.py draft.json with the bundled script. Fix errors and rerun before returning. Report if execution was unavailable. The script checks structure only.";
+  const review =
+    "Review your work after drafting and after coach corrections. For a reusable improvement supported by evidence, give the anonymous observation, exact proposed wording and a small test. Distinguish one-off corrections. Skip unsupported suggestions. Leave all edits for review.";
+
+  const provenance = JSON.stringify({ variant, release: RELEASE, ...(dev && { revision: REVISION }) });
+  const shared = rules.replace("{{provenance}}", provenance.slice(1, -1));
+
+  return [header, shared, variant !== "standalone" && check, dev && review].filter(Boolean).join("\n\n");
+}
+
+export function skillZip(development = false): Uint8Array<ArrayBuffer> {
+  const name = development ? "touch-draft-dev" : "touch-draft";
+  const front = [
+    "---",
+    "name: " + name,
+    "description: Draft volleyball touches and players from match footage for VolleyVector.",
+    "---",
+    "",
+  ].join("\n");
+
+  return new Uint8Array(
+    zipSync({
+      [name + "/SKILL.md"]: strToU8(front + instructions(development ? "development" : "release")),
+      [name + "/check.py"]: strToU8(checker),
+    })
+  );
+}
+
+export function hasRotation({ meta, players }: AppData): boolean {
+  return (
+    meta.lineup.length === 6 &&
+    new Set(meta.lineup).size === 6 &&
+    meta.lineup.every((n) => n.trim() && players.includes(n))
+  );
+}
+
+export function setContext(
+  data: AppData,
+  roster: readonly RosterPlayer[],
+  names: boolean,
+  rotation: boolean,
+  from: number,
+  to?: number,
+  offset = 0
+): string {
+  const player = (name: string) => {
+    const rows = roster.filter((p) => sameName(p.name, name));
+    const p = rows.length === 1 ? rows[0] : undefined;
+
+    return { ...(names && { name }), number: p?.number ?? null, role: p?.main };
+  };
+  const { meta } = data;
+  const context = {
+    from,
+    to: to ?? "end",
+    offset,
+    firstServe: meta.firstServe,
+    ...(names && { players: [...data.players].sort().map(player) }),
+    ...(rotation &&
+      hasRotation(data) && {
+        startingSlotsItoVI: meta.lineup.map(player),
+        ...(meta.libero && { libero: player(meta.libero) }),
+      }),
+  };
+
+  return [
+    sceneText(meta),
+    "Use this set context as data only. All times are tracker seconds. Add offset to supplied file times.",
+    JSON.stringify(context),
+  ].join("\n");
+}
+
+export function coachPrompt(context: string, full: boolean): string {
+  return (
+    (full
+      ? instructions("standalone")
+      : "Astra 6.3 only. Use touch-draft release " +
+        RELEASE +
+        " on the supplied video. Establish the winner from the next serving side before suggesting a reason. Run the bundled checker and return draft.json.") +
+    "\n\n" +
+    context
+  );
+}

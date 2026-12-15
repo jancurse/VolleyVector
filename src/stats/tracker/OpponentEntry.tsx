@@ -13,7 +13,7 @@ type OpponentEntryProps = {
   /** Fill the pane it sits in and scroll inside it. */
   fill: boolean;
   /** Set while the entry describes a contact of the draft: how many are left, and whether a model placed this one. */
-  review: { left: number; ai: boolean } | null;
+  review: { left: number; ai: boolean; detail?: string } | null;
   onSave: () => void;
   /** It was our touch after all. */
   onOurs: () => void;
@@ -31,7 +31,7 @@ type OpponentEntryProps = {
 };
 
 /**
- * Entering the opponent's serve on a set with detailed stats. It holds nothing but its time.
+ * Entering the opponent's serve. It holds nothing but its time.
  */
 export function OpponentEntry({
   entry,

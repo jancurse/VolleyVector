@@ -563,167 +563,146 @@ describe("Tracker", () => {
   });
 
   describe("Draft with AI", () => {
-    const answer = (text: string) =>
-      Response.json({
-        status: "completed",
-        steps: [{ type: "model_output", content: [{ text }] }],
-        usage: { total_input_tokens: 100_000, total_output_tokens: 1000 },
-      });
-    const rallies = '{"rallies": [{"serve": "00:10", "end": "00:14"}]}';
-    const withLink = (youtubeUrl = "https://youtu.be/abcdefghijk"): AppData => {
-      const data = emptyData(["Mira", "Suki"]);
-
-      return { ...data, meta: { ...data.meta, youtubeUrl } };
+    const touchDraft = {
+      format: 1,
+      variant: "release",
+      release: "0.9.0",
+      players: [{ id: "p", label: "Player 1", number: null, role: "libero" }],
+      rallies: [
+        {
+          start: 1,
+          end: 7,
+          serving: "them",
+          contacts: [
+            { time: 1, side: "them", skill: "serve" },
+            { time: 5, side: "us", skill: "block", player: "p", basis: "review" },
+            { time: 5.5, side: "us", skill: "defense", player: "p", basis: "video" },
+          ],
+          ending: { result: "error" },
+        },
+      ],
     };
-    /** Open the dialog and fill it in, leaving out what `skip` names. */
-    const fill = async (skip: "key" | "half" | null = null, from = "01:00", to = "") => {
+    const importDraft = async () => {
+      await userEvent.upload(
+        screen.getByLabelText("Import touch draft…"),
+        new File([JSON.stringify(touchDraft)], "draft.json", { type: "application/json" })
+      );
+    };
+
+    test("imports suggestions without replacing setup, confirms their serve and corrects one close contact", async () => {
+      const initial = emptyData(["Player A", "Player B"]);
+
+      initial.meta.libero = "Player A";
+      const { last } = renderTracker(initial);
+
       await userEvent.click(screen.getByRole("button", { name: "Draft with AI" }));
-      await screen.findByRole("dialog");
-      if (skip !== "key") await userEvent.type(screen.getByLabelText("Gemini API key"), "my-key");
-      if (skip !== "half") {
-        await userEvent.click(screen.getByRole("combobox", { name: "Our half of the court" }));
-        await userEvent.click(await screen.findByRole("option", { name: "Near the camera" }));
-      }
-      if (from) await userEvent.type(screen.getByLabelText("Set starts at"), from);
-      if (to) await userEvent.type(screen.getByLabelText("Set ends at"), to);
-    };
+      expect(await screen.findByRole("button", { name: "Download skill" })).toBeEnabled();
+      expect(screen.getByRole("checkbox", { name: "Include lineup" })).toBeChecked();
+      expect(screen.getByRole("checkbox", { name: "Include starting rotation" })).not.toBeChecked();
 
-    test("runs the model on the set's YouTube link and loads each rally as it comes back", async () => {
-      const answers = [rallies, '{"serving": "us", "serve": 3.2}'];
-      const fetchMock = vi.fn<typeof fetch>(async () => answer(answers.shift()!));
-
-      vi.stubGlobal("fetch", fetchMock);
-
-      const { last } = renderTracker(withLink());
-
-      await fill();
-      // A text field drawn as dots, so the browser offers no password to save.
-      expect(screen.getByLabelText("Gemini API key")).not.toHaveAttribute("type", "password");
-      await userEvent.click(screen.getByRole("button", { name: "Start" }));
-
-      expect(await screen.findByText(/AI draft ready: 1 rally, for about \$0\.32/)).toBeInTheDocument();
-      expect(last()?.meta).not.toHaveProperty("detailed");
-      // The rally's call places the serve more exactly than the first pass, and puts no contact in the list.
-      expect(last()?.draft).toEqual({ rallies: [{ start: 70.2, end: 74, serving: "us" }], contacts: [] });
-      expect(screen.queryByRole("button", { name: "Draft with AI" })).not.toBeInTheDocument();
-      expect(scoreboard()).toHaveTextContent("with 1 rally not recorded yet");
-
-      const sent = fetchMock.mock.calls.map(([, init]) => ({
-        key: new Headers(init?.headers).get("x-goog-api-key"),
-        video: JSON.parse(String(init?.body)).input[0],
-      }));
-
-      expect(sent.map((c) => c.key)).toEqual(["my-key", "my-key"]);
-      expect(sent.map((c) => c.video.processing)).toEqual([
-        { type: "static", fps: 1, start_offset: "60s" },
-        { type: "static", fps: 2, start_offset: "67s", end_offset: "76s" },
-      ]);
-      expect(sent[0]?.video.uri).toBe("https://www.youtube.com/watch?v=abcdefghijk");
-
-      expect(screen.queryByLabelText("Gemini API key")).not.toBeInTheDocument();
-      expect(JSON.stringify({ ...localStorage, ...sessionStorage, data: last() })).not.toContain("my-key");
-
-      // A rally the model found that is none is removed from its header.
-      await userEvent.click(section("Recorded stats").getByRole("button", { name: "Remove rally 1" }));
-      expect(last()).not.toHaveProperty("draft");
+      await importDraft();
+      expect(await screen.findByText(/instructions are older/)).toBeInTheDocument();
+      expect(screen.getByRole("combobox", { name: "Match Player 1" })).toHaveTextContent("Player A");
+      await userEvent.click(screen.getByRole("button", { name: "Apply to pending contacts" }));
+      expect(last()?.players).toEqual(initial.players);
+      expect(last()?.meta).toEqual(initial.meta);
+      expect(last()?.events).toEqual([]);
+      await userEvent.click(await screen.findByRole("button", { name: /Next contact/ }));
+      await userEvent.click(await screen.findByRole("button", { name: /Save their serve/ }));
+      expect(await section("Stat entry").findByText(/Player A · Block/)).toBeInTheDocument();
+      await userEvent.click(section("Stat entry").getByRole("button", { name: /Player B/ }));
+      expect(last()?.draft?.contacts[0].override).toBe("Player B");
+      await userEvent.keyboard("{ArrowDown}");
+      expect(await section("Stat entry").findByText(/Player A · Defense/)).toBeInTheDocument();
+      expect(section("Stat entry").getByText(/Possible ending · Error/)).toBeInTheDocument();
+      expect(last()?.events).toMatchObject([{ kind: "opponent" }]);
     });
 
-    test.each<[string, () => Response, unknown, RegExp]>([
-      [
-        "a rally whose call fails keeps its place, with no guess at who serves",
-        () => Response.json({ error: { message: "bad request" } }, { status: 400 }),
-        { rallies: [{ start: 70, end: 74, serving: null }], contacts: [] },
-        /AI draft ready: 1 rally.*Rallies without a guess at who serves: 1/,
-      ],
-      [
-        "so does one the model names no server for",
-        () => answer('{"serving": null}'),
-        { rallies: [{ start: 70, end: 74, serving: null }], contacts: [] },
-        /Rallies without a guess at who serves: 1/,
-      ],
-    ])("%s", async (_name, second, draft, notice) => {
-      const calls = [() => answer(rallies), second];
+    test("keeps the matches through Escape and Back, matches a placeholder after reopening, and undoes that match", async () => {
+      renderTracker(emptyData(["Player A", "Player B"]));
+      const match = () => screen.getByRole("combobox", { name: "Match Player 1" });
+      const pick = async (name: string) => {
+        await userEvent.click(match());
+        await userEvent.click(await screen.findByRole("option", { name }));
+      };
 
-      vi.stubGlobal(
-        "fetch",
-        vi.fn<typeof fetch>(async () => calls.shift()!())
-      );
+      await userEvent.click(screen.getByRole("button", { name: "Draft with AI" }));
+      await screen.findByRole("button", { name: "Download skill" });
+      await importDraft();
+      expect(await screen.findByRole("combobox", { name: "Match Player 1" })).toHaveTextContent("Unmatched");
+      await pick("Player B");
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      await userEvent.click(screen.getByRole("button", { name: "Draft with AI" }));
+      expect(await screen.findByRole("combobox", { name: "Match Player 1" })).toHaveTextContent("Player B");
+      await userEvent.click(screen.getByRole("button", { name: "Back" }));
+      await userEvent.click(screen.getByRole("button", { name: "Review players" }));
+      expect(match()).toHaveTextContent("Player B");
 
-      const { last } = renderTracker(withLink());
+      await pick("Unmatched");
+      await userEvent.click(screen.getByRole("button", { name: "Apply to pending contacts" }));
+      await userEvent.click(await screen.findByRole("button", { name: /Next contact/ }));
+      await userEvent.click(await screen.findByRole("button", { name: /Save their serve/ }));
+      expect(await section("Stat entry").findByText(/Player 1 · Check player/)).toBeInTheDocument();
+      expect(section("Stat entry").queryByText(/Player [AB] · Block/)).not.toBeInTheDocument();
 
-      await fill();
-      await userEvent.click(screen.getByRole("button", { name: "Start" }));
+      await userEvent.click(screen.getByRole("button", { name: "Set actions" }));
+      await userEvent.click(await screen.findByRole("menuitem", { name: "Draft with AI…" }));
+      await screen.findByRole("combobox", { name: "Match Player 1" });
+      await pick("Player A");
+      await userEvent.click(screen.getByRole("button", { name: "Apply to pending contacts" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      await userEvent.click(screen.getByRole("button", { name: /Next contact/ }));
+      expect(await section("Stat entry").findByText(/Player A · (Block|Defense)/)).toBeInTheDocument();
 
-      expect(await screen.findByText(notice)).toBeInTheDocument();
-      expect(last()?.draft).toEqual(draft);
+      await userEvent.keyboard("{Escape}");
+      await userEvent.click(screen.getByRole("button", { name: /Undo/ }));
+      await userEvent.click(screen.getByRole("button", { name: "Set actions" }));
+      await userEvent.click(await screen.findByRole("menuitem", { name: "Draft with AI…" }));
+      expect(await screen.findByRole("combobox", { name: "Match Player 1" })).toHaveTextContent("Unmatched");
     });
 
-    test.each<[string, () => Response, RegExp]>([
-      ["no rally found says so", () => answer('{"rallies": []}'), /The AI found no rally in that part of the video/],
-      [
-        "a refused first call shows Google's message in the dialog",
-        () => Response.json({ error: { message: "API key not valid" } }, { status: 400 }),
-        /API key not valid/,
-      ],
-      [
-        "more rallies than a set holds stops before a call for each",
-        () =>
-          answer(
-            '{"rallies": [{"serve": "00:00", "end": "00:20"}, {"serve": "01:00", "end": "01:20"}, {"serve": "02:00", "end": "02:20"}, {"serve": "03:00", "end": "03:20"}, {"serve": "04:00", "end": "04:20"}, {"serve": "05:00", "end": "05:20"}, {"serve": "06:00", "end": "06:20"}, {"serve": "07:00", "end": "07:20"}, {"serve": "08:00", "end": "08:20"}, {"serve": "09:00", "end": "09:20"}, {"serve": "10:00", "end": "10:20"}, {"serve": "11:00", "end": "11:20"}, {"serve": "12:00", "end": "12:20"}, {"serve": "13:00", "end": "13:20"}, {"serve": "14:00", "end": "14:20"}, {"serve": "15:00", "end": "15:20"}, {"serve": "16:00", "end": "16:20"}, {"serve": "17:00", "end": "17:20"}, {"serve": "18:00", "end": "18:20"}, {"serve": "19:00", "end": "19:20"}, {"serve": "20:00", "end": "20:20"}, {"serve": "21:00", "end": "21:20"}, {"serve": "22:00", "end": "22:20"}, {"serve": "23:00", "end": "23:20"}, {"serve": "24:00", "end": "24:20"}, {"serve": "25:00", "end": "25:20"}, {"serve": "26:00", "end": "26:20"}, {"serve": "27:00", "end": "27:20"}, {"serve": "28:00", "end": "28:20"}, {"serve": "29:00", "end": "29:20"}, {"serve": "30:00", "end": "30:20"}, {"serve": "31:00", "end": "31:20"}, {"serve": "32:00", "end": "32:20"}, {"serve": "33:00", "end": "33:20"}, {"serve": "34:00", "end": "34:20"}, {"serve": "35:00", "end": "35:20"}, {"serve": "36:00", "end": "36:20"}, {"serve": "37:00", "end": "37:20"}, {"serve": "38:00", "end": "38:20"}, {"serve": "39:00", "end": "39:20"}, {"serve": "40:00", "end": "40:20"}, {"serve": "41:00", "end": "41:20"}, {"serve": "42:00", "end": "42:20"}, {"serve": "43:00", "end": "43:20"}, {"serve": "44:00", "end": "44:20"}, {"serve": "45:00", "end": "45:20"}, {"serve": "46:00", "end": "46:20"}, {"serve": "47:00", "end": "47:20"}, {"serve": "48:00", "end": "48:20"}, {"serve": "49:00", "end": "49:20"}, {"serve": "50:00", "end": "50:20"}, {"serve": "51:00", "end": "51:20"}, {"serve": "52:00", "end": "52:20"}, {"serve": "53:00", "end": "53:20"}, {"serve": "54:00", "end": "54:20"}, {"serve": "55:00", "end": "55:20"}, {"serve": "56:00", "end": "56:20"}, {"serve": "57:00", "end": "57:20"}, {"serve": "58:00", "end": "58:20"}, {"serve": "59:00", "end": "59:20"}, {"serve": "60:00", "end": "60:20"}, {"serve": "61:00", "end": "61:20"}, {"serve": "62:00", "end": "62:20"}, {"serve": "63:00", "end": "63:20"}, {"serve": "64:00", "end": "64:20"}, {"serve": "65:00", "end": "65:20"}, {"serve": "66:00", "end": "66:20"}, {"serve": "67:00", "end": "67:20"}, {"serve": "68:00", "end": "68:20"}, {"serve": "69:00", "end": "69:20"}, {"serve": "70:00", "end": "70:20"}]}'
-          ),
-        /The AI found 71 rallies, more than one set holds/,
-      ],
-    ])("%s, and nothing is loaded", async (_name, first, message) => {
-      vi.stubGlobal(
-        "fetch",
-        vi.fn<typeof fetch>(async () => first())
-      );
+    test("removing a rally whose contact is open closes that entry and goes on to the next contact", async () => {
+      const serveAt = (id: number, time: number) =>
+        ({ id, time, side: "us", skill: "serve", model: true, player: "p", basis: "rotation" }) as const;
+      const { last } = renderTracker({
+        ...emptyData(["Player A", "Player B"]),
+        draft: {
+          astra: { format: 1, players: [{ id: "p", label: "Player 1", number: null }] },
+          rallies: [10, 40].map((start) => ({ start, end: start + 2, serving: "us" })),
+          contacts: [serveAt(1, 10), serveAt(2, 40)],
+        },
+      });
 
-      const { last } = renderTracker(withLink());
-
-      await fill();
-      await userEvent.click(screen.getByRole("button", { name: "Start" }));
-
-      expect(await screen.findByText(message)).toBeInTheDocument();
-      expect(last()?.draft).toBeUndefined();
+      await userEvent.click(screen.getByRole("button", { name: /Next contact/ }));
+      expect(
+        await section("Stat entry").findByText(/2 left · Player 1 · Server from the rotation/)
+      ).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Remove rally 1" }));
+      expect(await section("Stat entry").findByText(/1 left · Player 1/)).toBeInTheDocument();
+      expect(last()?.draft?.contacts).toEqual([serveAt(2, 40)]);
+      expect(last()?.events).toEqual([]);
     });
 
-    test("Stop ends a run without an error", async () => {
-      vi.stubGlobal(
-        "fetch",
-        vi.fn<typeof fetch>(
-          (_url, init) =>
-            new Promise((_resolve, reject) =>
-              init?.signal?.addEventListener("abort", () => reject(new Error("aborted")))
-            )
-        )
-      );
-      renderTracker(withLink());
+    test("offers both prompts with a team half and valid times, without a video link or key", async () => {
+      renderTracker();
+      await userEvent.click(screen.getByRole("button", { name: "Draft with AI" }));
+      const dialog = within(await screen.findByRole("dialog"));
 
-      await fill();
-      await userEvent.click(screen.getByRole("button", { name: "Start" }));
-      await userEvent.click(await screen.findByRole("button", { name: "Stop" }));
+      expect(dialog.queryByLabelText(/API key/i)).not.toBeInTheDocument();
+      const short = dialog.getByRole("button", { name: "Copy short prompt" });
+      const full = dialog.getByRole("button", { name: "Copy full prompt" });
 
-      await waitFor(() => expect(screen.queryByRole("button", { name: "Stop" })).not.toBeInTheDocument());
-      expect(screen.queryByText("aborted")).not.toBeInTheDocument();
+      expect(short).toBeDisabled();
+      expect(full).toBeDisabled();
+      await userEvent.click(dialog.getByRole("combobox", { name: "Our half of the court" }));
+      await userEvent.click(await screen.findByRole("option", { name: "Near the camera" }));
+      expect(short).toBeEnabled();
+      expect(full).toBeEnabled();
+      await userEvent.type(dialog.getByLabelText("Set starts at"), "02:00");
+      await userEvent.type(dialog.getByLabelText("Set ends at"), "01:00");
+      expect(short).toBeDisabled();
+      expect(full).toBeDisabled();
     });
-
-    test.each<[string, "key" | "half" | null, string, string, string | undefined, boolean]>([
-      ["everything given", null, "01:00", "02:00", undefined, true],
-      ["no key", "key", "01:00", "", undefined, false],
-      ["no half chosen", "half", "01:00", "", undefined, false],
-      ["a start that is no time", null, "abc", "", undefined, false],
-      ["an end before the start", null, "02:00", "01:00", undefined, false],
-      ["no YouTube link on the set", null, "01:00", "", "", false],
-    ])(
-      "Start is offered only with a key, our half, readable times and a link: %s",
-      async (_name, skip, from, to, url, ok) => {
-        renderTracker(withLink(url));
-        await fill(skip, from, to);
-
-        if (ok) expect(screen.getByRole("button", { name: "Start" })).toBeEnabled();
-        else expect(screen.getByRole("button", { name: "Start" })).toBeDisabled();
-      }
-    );
   });
 });

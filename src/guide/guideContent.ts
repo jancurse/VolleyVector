@@ -673,7 +673,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
       },
       {
         title: "Record the opponent's serve",
-        intro: "Only with detailed stats. It gives each of their rallies a start.",
+        intro: "Manual entry needs detailed stats. Imported opponent serves work in either mode.",
         steps: [
           "At their serve, press `O`. While you describe marks, press `O` on a mark that was theirs.",
           "Press `S` or `Enter` to save it.",
@@ -682,19 +682,21 @@ export const GUIDE_TOPICS: GuideTopic[] = [
           "With their serves recorded, a rally you never touch needs no point by hand: two of their serves in a row are their ace, and their serve followed by yours is their error. Nothing else of theirs is recorded: how they dug or blocked your ball is the result you give that ball.",
       },
       {
-        title: "Start from a model's draft",
+        title: "Draft touches and players with Astra",
         intro:
-          "An AI model can find the set's rallies in the video: where each one starts and ends, and a guess at who serves it. The touches you mark yourself.",
+          "Use Astra 6.3 in Codex or ChatGPT with a video you can share. The tracker prepares instructions and imports the returned file. You choose what to send.",
         steps: [
-          "In a set with nothing recorded, press **Draft with AI** in the stat entry panel. Later it is **Draft with AI…** under **More actions**.",
-          "Paste your **Gemini API key**. The **?** beside it says how to get one and how to limit what it can do and spend.",
-          "Choose **Our half of the court**. If the video holds more than this set, move the video to where the set starts and press **Use current video time**, and the same for where it ends. Until everything it needs is there, the dialog says what is missing.",
-          "Press **Start**. A strip under the top bar shows the rally it is reading, and each rally joins **Recorded stats** as it comes back. You can keep working meanwhile, and **Stop** ends the run.",
-          "Press `N` to jump to the next rally, 3 seconds before its serve. Play it and tap `Tab` on the serve and on each touch, then press `Enter` and describe them. The first mark of a rally opens as that rally's serve when the model named your team as the server, and with detailed stats also when it named the opponent. With detailed stats, press `O` if it was the other team.",
-          "The scoreboard already shows a score, with a note such as **with 38 rallies not recorded yet**. It counts the model's rallies as played: who serves a rally tells who won the one before. A rally stops counting on the model's word once you record a touch of it. If the model found a rally that is none, press the bin on that rally's header.",
+          "In a set without events or a draft, open **Draft with AI**. Set **Our half of the court** and the video range. If you supply a shorter clip, enter where it starts on the tracker clock.",
+          "Check **Include lineup** and **Include starting rotation**. Turn off the lineup to omit names. Review the context before copying.",
+          "Choose **Download skill**. Install it or give the agent the ZIP and ask it to unpack and follow SKILL.md. Use **Copy short prompt** with the recording. Without the skill, choose **Copy full prompt**.",
+          "Return to **Draft with AI…** under **More actions**. Choose **Import touch draft…** and open draft.json. Check all player matches, roles and starting slots, then press **Apply to pending contacts**. This leaves your set and squad intact.",
+          "Use **Next contact** to review the play. Changing the player here affects only that touch. Reopen **Draft with AI…** to match a placeholder across remaining contacts. For local video, **Show frames** lets you check the player.",
+          "Press `N` to jump to the next rally, 3 seconds before its serve. If the draft has a rally that is none, press the bin on that rally's header. Its imported contacts go with it, and your own marks stay.",
+          "The scoreboard already shows a score, with a note such as **with 38 rallies not recorded yet**. It counts the draft's rallies as played. A rally stops counting on the draft's word once you record a touch of it.",
+          "The team serving next won the previous rally. Review the suggested reason separately. Record a decisive result on our touch or a separate point once. Leave an unclear ending open.",
         ],
         after:
-          "**Draft with AI** needs a YouTube link on the set and a Gemini API key of your own. Google bills that key about $0.60 a set, at your own risk. The key is never stored: it stays on the page until you leave the set, and is sent only to Google. A video stored on its side gives a poor draft.",
+          "Only recorded events count in published stats. The draft stays in the working set. Reopen the same local video to continue.",
       },
     ],
     references: [
@@ -770,6 +772,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
           ["← →", "Back or forward 2 seconds (5 with Shift)"],
           [", .", "One frame back or forward"],
           ["[ ]", "Slower or faster"],
+          ["N", "Next rally (the one before with Shift)"],
           ["V", "Focus mode"],
           ["X", "Entry beside the video, or under it"],
           ["Ctrl+Z", "Undo (add Shift to redo)"],

@@ -3,7 +3,8 @@ import type { JSX } from "react";
 import { AlertTriangle, ArrowLeft, Download } from "lucide-react";
 
 import { LoginForm } from "../../auth/LoginForm";
-import type { Game } from "../../games/types";
+import { playerMap } from "../../games/rotation";
+import type { Game, RosterPlayer } from "../../games/types";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { IconButton } from "../../ui/IconButton";
@@ -31,6 +32,7 @@ import { Tracker } from "./Tracker";
 type SetPageProps = {
   setId: string;
   game: Game;
+  roster?: readonly RosterPlayer[];
   teamName: string;
   /** Who is recording; kept with the local copy. */
   userId?: string;
@@ -59,6 +61,7 @@ type SetPageProps = {
 export function SetPage({
   setId,
   game,
+  roster = [],
   teamName,
   userId,
   finished,
@@ -247,6 +250,7 @@ export function SetPage({
       {initial && (
         <Tracker
           initial={initial}
+          roster={[...playerMap(roster, game.overrides).values()]}
           names={{ us: teamName || "Us", them: game.opponent || "Them" }}
           focus={focus}
           onFocus={onFocus}

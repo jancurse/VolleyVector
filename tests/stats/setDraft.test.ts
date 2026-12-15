@@ -2,16 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import { toJson } from "../../src/stats/exporters";
 import { deriveRallies } from "../../src/stats/rallies";
-import {
-  addMark,
-  dropContacts,
-  loadDraft,
-  parseDraft,
-  sceneText,
-  serveJump,
-  withoutDraft,
-} from "../../src/stats/setDraft";
-import type { ModelDraft } from "../../src/stats/setDraft";
+import { addMark, dropMarks, dropRally, readTime, sceneText, serveJump, withoutDraft } from "../../src/stats/setDraft";
 import { emptyData, initState, parseImport, reducer } from "../../src/stats/store";
 import type { AppData, MatchEvent } from "../../src/stats/types";
 
@@ -29,13 +20,6 @@ const withEvents = (events: MatchEvent[], draft?: AppData["draft"]): AppData => 
   events,
   ...(draft && { draft }),
 });
-const parsed = (text: string): ModelDraft => {
-  const result = parseDraft(text);
-
-  if (!result.ok) throw new Error(result.errors.join(" "));
-
-  return result.draft;
-};
 
 describe("a set file from before the draft", () => {
   // As the tracker exported it before this layer existed: no draft, no opponent touches, no video details.
@@ -145,103 +129,50 @@ describe("the draft in a set", () => {
   });
 });
 
-describe("parseDraft", () => {
-  test.each([
-    { text: "Sorry, I cannot watch videos.", error: /No draft found/ },
-    { text: '{"rallies": [', error: /No draft found/ },
-    { text: '{"rallies": [}', error: /Not valid JSON/ },
-    { text: '{"touches": []}', error: /no "rallies" list/ },
-    { text: '{"rallies": [{"end": 3}]}', error: /no rally and no contact/ },
-  ])("refuses $text", ({ text, error }) => {
-    const result = parseDraft(text);
-
-    expect(result.ok).toBe(false);
-    expect(!result.ok && result.errors.join(" ")).toMatch(error);
-  });
-
-  test("reads a pasted chat answer, in either contact shape and time format, and says what it dropped", () => {
-    const result = parseDraft(`Here is the draft:
-\`\`\`json
-{"rallies": [
-  {"start": "00:21", "end": "1:02:03", "serving": "us", "contacts": [["00:21", "us", "serve"], ["0:24.5", "them", "receive"]]},
-  {"serve": 40, "serving": "nobody", "touches": [{"t": 41, "side": "us", "skill": "spike"}, ["soon", "us", "set"], [43, "ref", "set"]]},
-  {"end": 50}
-]}
-\`\`\``);
-
-    expect(result).toMatchObject({
-      ok: true,
-      draft: {
-        rallies: [
-          { start: 21, end: 3723, serving: "us" },
-          { start: 40, end: 40, serving: null },
-        ],
-        contacts: [
-          { time: 21, side: "us", skill: "serve" },
-          { time: 24.5, side: "them", skill: "receive" },
-          { time: 41, side: "us" },
-          { time: 43, skill: "set" },
-        ],
-      },
-    });
-    expect(result.ok && result.notices).toHaveLength(4);
-  });
+test.each([
+  [21, 21],
+  ["00:21", 21],
+  ["0:24.5", 24.5],
+  ["1:02:03", 3723],
+  ["90s", 90],
+  ["soon", null],
+  [-1, null],
+])("reads the time %j as %j seconds", (value, seconds) => {
+  expect(readTime(value)).toBe(seconds);
 });
 
-describe("loadDraft", () => {
-  const model = parsed(
-    JSON.stringify({
-      rallies: [
-        {
-          start: 10,
-          end: 20,
-          serving: "us",
-          contacts: [
-            [10, "us", "serve"],
-            [12, "them", "receive"],
-            [13, "them", "set"],
-            [14, "them", "attack"],
-            [15, "us", "block"],
-            [16, "us", "attack"],
-            [16.5, "them", "block"],
-          ],
-        },
-        { start: 30, end: 31, serving: "them", contacts: [[30, "them", "serve"]] },
-      ],
-    })
-  );
+test.each([
+  { time: 0, direction: 1, to: 7 },
+  { time: 10, direction: 1, to: 27 },
+  { time: 100, direction: 1, to: null },
+  { time: 20, direction: -1, to: 7 },
+] as const)("from $time s, the rally in direction $direction starts at $to, 3 s before its serve", (jump) => {
+  expect(serveJump([10, 30], jump.time, jump.direction)).toBe(jump.to);
+});
 
-  test("keeps of the opponent only their serves", () => {
-    const draft = loadDraft(emptyData(), model);
+test.each([
+  { start: 10, left: [3, 4, 5, 6] },
+  { start: 20, left: [1, 2, 5, 6] },
+  { start: 50, left: [1, 2, 3, 4, 6] },
+  { start: 99, left: [1, 2, 3, 4, 5, 6] },
+])("removing the rally at $start s takes its imported contacts along and keeps the rest", ({ start, left }) => {
+  const model = true as const;
+  const draft = {
+    // The second rally starts 2 s after the first ends, so its lead reaches the first one's last touch.
+    rallies: [10, 20, 50].map((s) => ({ start: s, end: s + 8, serving: "us" as const })),
+    contacts: [
+      { id: 1, time: 10, model },
+      { id: 2, time: 18, model },
+      // Moved to just before the serve the model gave.
+      { id: 3, time: 19.5, model },
+      { id: 4, time: 26, model },
+      { id: 5, time: 50, model },
+      // The recorder's own mark.
+      { id: 6, time: 52 },
+    ],
+  };
 
-    expect(draft.contacts.map((c) => [c.time, c.side, c.skill])).toEqual([
-      [10, "us", "serve"],
-      [15, "us", "block"],
-      [16, "us", "attack"],
-      [30, "them", "serve"],
-    ]);
-    expect(draft.contacts.every((c) => c.model)).toBe(true);
-    expect(draft.rallies).toHaveLength(2);
-  });
-
-  test("adds to the draft the set holds, leaving out contacts already recorded", () => {
-    const marked = withEvents([{ ...serve, timestamp: 10.5 }], addMark(undefined, 99));
-    const draft = loadDraft(marked, model);
-
-    expect(draft.contacts.map((c) => c.time)).toEqual([15, 16, 30, 99]);
-    expect(draft.contacts.filter((c) => !c.model)).toEqual([{ id: 1, time: 99 }]);
-  });
-
-  test("the rallies give the next serve to jump to, 3 s before it", () => {
-    const starts = loadDraft(emptyData(), model).rallies.map((r) => r.start);
-
-    expect([serveJump(starts, 0), serveJump(starts, 10), serveJump(starts, 100), serveJump(starts, 20, -1)]).toEqual([
-      7,
-      27,
-      null,
-      7,
-    ]);
-  });
+  expect(dropRally(draft, start)?.contacts.map((c) => c.id)).toEqual(left);
 });
 
 test("the scene names our half and how the video is turned", () => {
@@ -258,9 +189,8 @@ describe("clearing the draft", () => {
     ],
   };
 
-  test("clearing the marks keeps what a model placed, and clearing a model's draft keeps the marks", () => {
-    expect(dropContacts(draft, "marks")).toEqual({ rallies: draft.rallies, contacts: [draft.contacts[1]] });
-    expect(dropContacts(draft, "model")).toEqual({ rallies: [], contacts: [draft.contacts[0]] });
+  test("clearing the marks keeps what a model placed", () => {
+    expect(dropMarks(draft)).toEqual({ rallies: draft.rallies, contacts: [draft.contacts[1]] });
   });
 
   test("a set without its draft is what its saved stats hold", () => {

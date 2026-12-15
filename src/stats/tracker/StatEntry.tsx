@@ -60,7 +60,7 @@ type StatEntryProps = {
   marks: number;
   ownMarks: number;
   /** Set while the entry describes a contact of the draft: how many are left, and whether a model placed this one. */
-  review: { left: number; ai: boolean } | null;
+  review: { left: number; ai: boolean; detail?: string } | null;
   /** Open the AI draft dialog. Present only while the set is empty, where the button shows. */
   onAi?: () => void;
   /** Discard the recorder's own marks. */
@@ -148,7 +148,7 @@ export function StatEntry({
             New stat <Kbd onAccent>Enter</Kbd>
           </Button>
           {onAi && (
-            <Button variant="ghost" paired onClick={onAi} title="Let a model find the rallies in the video">
+            <Button variant="ghost" paired onClick={onAi} title="Draft touches or rallies from the video">
               <Sparkles size={15} aria-hidden="true" /> Draft with AI
             </Button>
           )}

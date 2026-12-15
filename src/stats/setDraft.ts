@@ -1,13 +1,9 @@
-import type { AppData, DraftContact, DraftRally, MatchEvent, MatchMeta, SetDraft, Skill, Team } from "./types";
+import { restoreSuggestions } from "./astra/import";
+import type { AppData, DraftContact, DraftRally, MatchEvent, MatchMeta, SetDraft, Team } from "./types";
 
 // The draft layer of a set: contacts that have a time and still need describing, and the rallies a model found.
-// The recorder's own marks and a model's contacts are completed the same way. A model's answer is read into a small
-// format of its own by `parseDraft`, and `loadDraft` adds it to the set.
-
-/** A draft contact this close to a recorded touch is that touch, so it is done. */
-const DONE_WINDOW = 1.5;
-
-type OurSkill = Exclude<Skill, "misc">;
+// The recorder's own marks and a model's contacts are completed the same way. A model's answer enters a set through
+// `parseTouchDraft` in `astra/import.ts`.
 
 const OUR_SKILLS: readonly string[] = ["serve", "receive", "set", "attack", "block", "defense", "freeball"];
 
@@ -33,7 +29,7 @@ export function readDraft(raw: unknown): SetDraft | undefined {
   const list = (value: unknown): Record<string, unknown>[] =>
     Array.isArray(value) ? value.filter((v) => v && typeof v === "object") : [];
 
-  return {
+  return restoreSuggestions(raw, {
     rallies: list(rallies)
       .filter((r) => isTime(r.start) && isTime(r.end))
       .map((r) => ({ start: r.start as number, end: r.end as number, serving: isTeam(r.serving) ? r.serving : null })),
@@ -47,7 +43,7 @@ export function readDraft(raw: unknown): SetDraft | undefined {
         ...(c.model === true && { model: true as const }),
       }))
       .sort(byTime),
-  };
+  });
 }
 
 /** How long before a rally's serve the rally starts, and how long after its last touch it ends, in seconds. */
@@ -69,9 +65,23 @@ const openRallies = (data: AppData): DraftRally[] =>
       )
   );
 
-/** The draft without the rally whose serve is at `start`, for one a model found that is none. */
-export const dropRally = (draft: SetDraft | undefined, start: number): SetDraft | undefined =>
-  draft && { ...draft, rallies: draft.rallies.filter((r) => r.start !== start) };
+/**
+ * The draft without the rally whose serve is at `start`, for one a model found that is none. The contacts the model
+ * placed in it go too, also one moved just outside it. The recorder's own marks stay.
+ */
+export function dropRally(draft: SetDraft | undefined, start: number): SetDraft | undefined {
+  const dropped = draft?.rallies.find((r) => r.start === start);
+
+  if (!draft || !dropped) return draft;
+
+  const rallies = draft.rallies.filter((r) => r !== dropped);
+  const inDropped = ({ time }: DraftContact): boolean =>
+    time >= dropped.start - RALLY_LEAD &&
+    time <= dropped.end + RALLY_TAIL &&
+    !rallies.some((r) => time >= r.start && time <= r.end);
+
+  return { ...draft, rallies, contacts: draft.contacts.filter((c) => !c.model || !inDropped(c)) };
+}
 
 /**
  * A serve for each rally of the draft that is not recorded yet, by the side the draft says serves it. The app's own
@@ -98,7 +108,11 @@ const nextId = (contacts: readonly DraftContact[]): number => Math.max(0, ...con
 export function addMark(draft: SetDraft | undefined, time: number): SetDraft {
   const contacts = draft?.contacts ?? [];
 
-  return { rallies: draft?.rallies ?? [], contacts: [...contacts, { id: nextId(contacts), time }].sort(byTime) };
+  return {
+    ...draft,
+    rallies: draft?.rallies ?? [],
+    contacts: [...contacts, { id: nextId(contacts), time }].sort(byTime),
+  };
 }
 
 /** The draft with one contact at another time. */
@@ -108,12 +122,9 @@ export const moveContact = (draft: SetDraft | undefined, id: number, time: numbe
 export const removeContact = (draft: SetDraft | undefined, id: number): SetDraft | undefined =>
   draft && { ...draft, contacts: draft.contacts.filter((c) => c.id !== id) };
 
-/** The draft without the recorder's own marks, or without what a model placed. */
-export const dropContacts = (draft: SetDraft | undefined, which: "marks" | "model"): SetDraft | undefined =>
-  draft && {
-    rallies: which === "model" ? [] : draft.rallies,
-    contacts: draft.contacts.filter((c) => !!c.model === (which === "marks")),
-  };
+/** The draft without the recorder's own marks. */
+export const dropMarks = (draft: SetDraft | undefined): SetDraft | undefined =>
+  draft && { ...draft, contacts: draft.contacts.filter((c) => c.model) };
 
 /** Where to jump for the next rally after `time` (or with -1 the one before), by the times of the rallies' serves. */
 export function serveJump(serves: readonly number[], time: number, direction: 1 | -1 = 1): number | null {
@@ -121,16 +132,6 @@ export function serveJump(serves: readonly number[], time: number, direction: 1 
 
   return (direction === 1 ? starts.find((s) => s > time + 0.5) : starts.reverse().find((s) => s < time - 0.5)) ?? null;
 }
-
-// ---------------------------------------------------------------------------
-// A model's draft
-
-/** A contact as a model gives it: either side, with one of our seven skill names. */
-type ModelContact = { time: number; side?: Team; skill?: OurSkill };
-
-export type ModelDraft = { rallies: DraftRally[]; contacts: ModelContact[] };
-
-type ParsedDraft = { ok: true; draft: ModelDraft; notices: string[] } | { ok: false; errors: string[] };
 
 /** A time in seconds: a number, or text as seconds, MM:SS or H:MM:SS. */
 export function readTime(value: unknown): number | null {
@@ -142,138 +143,6 @@ export function readTime(value: unknown): number | null {
     .replace(/s$/, "")
     .split(":")
     .reduce((total, part) => total * 60 + parseFloat(part), 0);
-}
-
-const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
-
-/**
- * Read a draft a model wrote. It is strict on structure and lenient on content: text that is not the format is an
- * error, while a rally or contact it cannot read is dropped and counted in a notice.
- *
- * The format is `{"rallies": [{"start", "end", "serving", "contacts": [[time, side, skill], ...]}]}`. A contact may
- * also be an object with those three names, and a rally may give its start as `serve` and its contacts as `touches`.
- */
-export function parseDraft(text: string): ParsedDraft {
-  // A chat answer wraps its JSON in a code fence or a sentence: take what lies between the outer braces.
-  const body = /\{[\s\S]*\}/.exec(text)?.[0];
-
-  if (!body) return { ok: false, errors: ["No draft found: expected JSON with a list of rallies."] };
-
-  let raw: unknown;
-
-  try {
-    raw = JSON.parse(body);
-  } catch (e) {
-    return { ok: false, errors: [`Not valid JSON: ${e instanceof Error ? e.message : String(e)}`] };
-  }
-
-  const top = raw as { rallies?: unknown; contacts?: unknown };
-
-  if (!Array.isArray(top.rallies)) return { ok: false, errors: ['Not a draft: it has no "rallies" list.'] };
-
-  const dropped = { rallies: 0, contacts: 0, skills: 0, sides: 0 };
-  const rallies: DraftRally[] = [];
-  const contacts: ModelContact[] = [];
-
-  const readContacts = (list: unknown) => {
-    for (const item of Array.isArray(list) ? list : []) {
-      const c = (Array.isArray(item) ? { time: item[0], side: item[1], skill: item[2] } : (item ?? {})) as Record<
-        string,
-        unknown
-      >;
-      const time = readTime(c.time ?? c.t);
-
-      if (time === null) {
-        dropped.contacts++;
-        continue;
-      }
-      if (!isTeam(c.side)) dropped.sides++;
-      if (!OUR_SKILLS.includes(c.skill as string)) dropped.skills++;
-      contacts.push({
-        time,
-        ...(isTeam(c.side) && { side: c.side }),
-        ...(OUR_SKILLS.includes(c.skill as string) && { skill: c.skill as OurSkill }),
-      });
-    }
-  };
-
-  for (const item of top.rallies) {
-    const r = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
-    const start = readTime(r.start ?? r.serve);
-
-    readContacts(r.contacts ?? r.touches);
-
-    if (start === null) {
-      dropped.rallies++;
-      continue;
-    }
-
-    rallies.push({
-      start,
-      end: Math.max(start, readTime(r.end) ?? start),
-      serving: isTeam(r.serving) ? r.serving : null,
-    });
-  }
-  readContacts(top.contacts);
-
-  if (!rallies.length && !contacts.length)
-    return { ok: false, errors: ["The draft holds no rally and no contact that can be read."] };
-
-  const notices = [
-    dropped.rallies &&
-      `${plural(dropped.rallies, "rally has no start time and was", "rallies have no start time and were")} left out.`,
-    dropped.contacts &&
-      `${plural(dropped.contacts, "contact has no time and was", "contacts have no time and were")} left out.`,
-    dropped.sides && `${plural(dropped.sides, "contact names", "contacts name")} no side.`,
-    dropped.skills && `${plural(dropped.skills, "contact has", "contacts have")} no skill the tracker knows.`,
-  ].filter((n): n is string => !!n);
-
-  return {
-    ok: true,
-    draft: { rallies: rallies.sort((a, b) => a.start - b.start), contacts: contacts.sort((a, b) => a.time - b.time) },
-    notices,
-  };
-}
-
-/**
- * Add a model's draft to a set's. Of the opponent's touches it keeps their serves, which is all a set records of
- * them. A contact within `DONE_WINDOW` of a recorded touch of the same side is done already.
- */
-export function loadDraft(data: AppData, model: ModelDraft): SetDraft {
-  const kept: Omit<DraftContact, "id">[] = model.contacts
-    .filter((c) => c.side !== "them" || c.skill === "serve")
-    .map((c) => ({ time: c.time, ...(c.side && { side: c.side }), ...(c.skill && { skill: c.skill }), model: true }));
-
-  // Pair each recorded touch with the nearest contact of its side, closest pairs first.
-  const recorded = data.events.flatMap((e): { time: number; side: Team }[] =>
-    e.kind === "touch"
-      ? [{ time: e.timestamp, side: "us" }]
-      : e.kind === "opponent"
-        ? [{ time: e.timestamp, side: "them" }]
-        : []
-  );
-  const pairs = recorded
-    .flatMap((r, i) =>
-      kept.map((c, j) => ({ i, j, gap: Math.abs(c.time - r.time), sides: !c.side || c.side === r.side }))
-    )
-    .filter((p) => p.sides && p.gap <= DONE_WINDOW)
-    .sort((a, b) => a.gap - b.gap);
-  const used = new Set<number>();
-  const done = new Set<number>();
-
-  for (const { i, j } of pairs) {
-    if (used.has(i) || done.has(j)) continue;
-    used.add(i);
-    done.add(j);
-  }
-
-  const before = data.draft?.contacts ?? [];
-  const first = nextId(before);
-
-  return {
-    rallies: [...(data.draft?.rallies ?? []), ...model.rallies].sort((a, b) => a.start - b.start),
-    contacts: [...before, ...kept.filter((_, j) => !done.has(j)).map((c, n) => ({ ...c, id: first + n }))].sort(byTime),
-  };
 }
 
 const HALF = {
@@ -290,12 +159,3 @@ const TURN = {
 /** The sentences that tell a model which half is ours and how the video is stored. */
 export const sceneText = (meta: Pick<MatchMeta, "ourHalf" | "videoTurn">): string =>
   [HALF[meta.ourHalf ?? "near"], meta.videoTurn && TURN[meta.videoTurn]].filter(Boolean).join("\n");
-
-export const SKILL_TEXT = `Give each touch one of these skills:
-- serve: the hit from behind the end line that starts the rally.
-- receive: a team's first touch on the opponent's serve.
-- set: the touch that puts the ball up for a teammate to attack, normally a team's second touch.
-- attack: a ball sent over the net to score: a spike, a tip, a roll shot, a hard-driven ball.
-- block: a player at the net who touches the opponent's attack with the hands above the net.
-- defense: a dig. A team's first touch on the opponent's attack or freeball, or picking up a ball that came off a block.
-- freeball: an easy ball given over the net without an attack, such as a forearm pass or a high ball.`;

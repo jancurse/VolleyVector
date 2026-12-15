@@ -27,7 +27,7 @@ const inferServe = (t: Touch): Team | null => (t.stat === "serve" ? "us" : t.sta
  * substitutions swap a player in place, so every rally knows who is on court
  * and who serves (position 1). The last element is always the open (unfinished) rally, possibly empty.
  *
- * A set with detailed stats also records the opponent's serve, which opens a rally as our receive does. Two of their
+ * A set may also record the opponent's serve, which opens a rally as our receive does. Two of their
  * serves in a row are an ace of theirs, and their serve followed by ours is their error, so neither needs a point
  * recorded.
  */
