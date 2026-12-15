@@ -110,6 +110,7 @@ The repo enables the following Claude Code tools (binaries to install are in @do
 
 ### Git and Shell
 
+- Never commit, push or post real player or coach names, identifiable match details, video links or frames, or other personal data to GitHub. Keep real data in untracked local files. Use synthetic examples and ask if unsure whether a name is fictional.
 - Do not write to GitHub (push, open, merge or close a PR, comment) unless the user asks. Read the **open-pr** skill before opening a PR.
 - Before rewriting history (rebase, reset, amend), make a local backup: a backup branch or a stash.
 - **Commit messages:** an imperative subject under ~70 characters, a body only when the change needs explaining, and no file lists or process narration.
