@@ -1,5 +1,5 @@
 import { restoreSuggestions } from "./astra/import";
-import type { AppData, DraftContact, DraftRally, MatchEvent, MatchMeta, SetDraft, Team } from "./types";
+import type { AppData, DraftContact, DraftPlayer, DraftRally, MatchEvent, MatchMeta, SetDraft, Team } from "./types";
 
 // The draft layer of a set: contacts that have a time and still need describing, and the rallies a model found.
 // The recorder's own marks and a model's contacts are completed the same way. A model's answer enters a set through
@@ -11,11 +11,18 @@ const isTeam = (value: unknown): value is Team => value === "us" || value === "t
 const isTime = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
 const byTime = (a: DraftContact, b: DraftContact): number => a.time - b.time || a.id - b.id;
 
-/** `data` with `draft`, or without one when it holds nothing. */
+/**
+ * `data` with `draft`, or without one when it holds nothing. The people a model followed, and their photos, go with
+ * their last contact.
+ */
 export function withDraft(data: AppData, draft: SetDraft | undefined): AppData {
   const { draft: _old, ...rest } = data;
 
-  return draft && (draft.rallies.length || draft.contacts.length) ? { ...rest, draft } : rest;
+  if (!draft || !(draft.rallies.length || draft.contacts.length)) return rest;
+
+  const { astra: _people, ...found } = draft;
+
+  return { ...rest, draft: draft.contacts.some((c) => c.player) ? draft : found };
 }
 
 /** A set without its draft, as its saved stats hold it. */
@@ -101,6 +108,29 @@ export const serveStandIns = (data: AppData): MatchEvent[] =>
 /** The contacts still to describe, in the order they happen. Of the opponent's, only a serve is one. */
 export const pendingContacts = (data: AppData): DraftContact[] =>
   (data.draft?.contacts ?? []).filter((c) => c.side !== "them" || c.skill === "serve");
+
+/** Someone a model followed, as the tracker shows them. */
+export type DraftPerson = DraftPlayer & {
+  label: string;
+  /** When their contacts still to describe are, without those the recorder gave to another player. */
+  times: number[];
+};
+
+/** The people a model followed. `match` is set only to a player the set still has. */
+export const draftPeople = ({ draft, players }: AppData): DraftPerson[] =>
+  (draft?.astra?.players ?? []).map((p, i) => ({
+    ...p,
+    match: players.find((name) => name === p.match),
+    label: `Player ${i + 1}`,
+    times: draft!.contacts.filter((c) => c.player === p.id && !c.override).map((c) => c.time),
+  }));
+
+/** The draft with one of its people named, or with no name for them. */
+export const namePerson = (draft: SetDraft | undefined, id: string, match: string | undefined): SetDraft | undefined =>
+  draft?.astra && {
+    ...draft,
+    astra: { ...draft.astra, players: draft.astra.players.map((p) => (p.id === id ? { ...p, match } : p)) },
+  };
 
 const nextId = (contacts: readonly DraftContact[]): number => Math.max(0, ...contacts.map((c) => c.id)) + 1;
 

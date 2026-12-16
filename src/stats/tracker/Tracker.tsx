@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useReducer, useState } from "react";
+import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from "react";
 import type { JSX, ReactNode } from "react";
 import { Check, Lock, Maximize2, Minimize2, PanelBottom, PanelRight, Redo2, Undo2 } from "lucide-react";
 
@@ -38,7 +38,18 @@ import { deriveRallies, predictPlayer } from "../rallies";
 import { toReportSet } from "../reportSet";
 import { neighbour, openingRally, sameRow, stepRow, timeline } from "../timeline";
 import type { TimelineItem } from "../timeline";
-import { addMark, dropMarks, dropRally, pendingContacts, removeContact, serveJump, serveStandIns } from "../setDraft";
+import {
+  addMark,
+  draftPeople,
+  dropMarks,
+  dropRally,
+  namePerson,
+  pendingContacts,
+  removeContact,
+  serveJump,
+  serveStandIns,
+} from "../setDraft";
+import type { DraftPerson } from "../setDraft";
 import { isTyping } from "../typing";
 import { emptyData, initState, newId, nextSetData, parseImport, reducer } from "../store";
 import type { Action } from "../store";
@@ -55,6 +66,7 @@ import { StatEntry } from "./StatEntry";
 import { initialArrangement, saveArrangement, TrackerPanes } from "./TrackerPanes";
 import type { Arrangement } from "./TrackerPanes";
 import { RATES, VideoPanel } from "./VideoPanel";
+import { WhoIsWho } from "./WhoIsWho";
 
 // The stats and highlights load YouTube and are heavy; only load them when opened.
 const StatsPage = lazy(() => import("../StatsPage").then((m) => ({ default: m.StatsPage })));
@@ -150,6 +162,11 @@ export function Tracker({
   // The contact the open entry describes.
   const reviewed =
     checking && (theirs || draft?.editingId === null) ? contacts.find((c) => c.id === checking.id) : undefined;
+  // Set while the draft's people are named, in the entry's place. `from` is where the touches are taken up again, and
+  // `shown` the person last shown in the video. `tabbed` is set while the list is worked by keyboard.
+  const people = useMemo(() => draftPeople(data).filter((p) => p.times.length), [data]);
+  const [naming, setNaming] = useState<{ from: number; shown?: string; tabbed?: boolean } | null>(null);
+  const videoBox = useRef<HTMLDivElement>(null);
   const [aiOpen, setAiOpen] = useState(false);
   // Once opened, the dialog stays mounted, so it closes with its animation.
   const [aiLoaded, setAiLoaded] = useState(false);
@@ -177,6 +194,8 @@ export function Tracker({
     setPlayersOpen(false);
     setAiOpen(false);
   }
+
+  if (naming && (locked || draft || theirs || !people.length)) setNaming(null);
 
   if (aiOpen && !aiLoaded) setAiLoaded(true);
 
@@ -283,7 +302,9 @@ export function Tracker({
 
     // Enter with nothing chosen goes to the contacts still to describe. A player or skill key starts a new stat.
     if (at === undefined && contacts.length && !checking && !opts.player && !opts.stat && !opts.fresh) {
-      goToContact(contacts.find((c) => c.time >= player.getTime() - NEAR) ?? contacts[0]!);
+      const from = naming ? naming.from - NEAR_PICK : player.getTime() - NEAR;
+
+      goToContact(contacts.find((c) => c.time >= from) ?? contacts[0]!);
 
       return;
     }
@@ -460,8 +481,7 @@ export function Tracker({
       setPendingPoint(null);
       setTheirs({ timestamp: c.time });
     } else {
-      const person = data.draft?.astra?.players.find((p) => p.id === c.player);
-      const match = c.override ?? person?.match;
+      const match = c.override ?? people.find((p) => p.id === c.player)?.match;
       const playerName = match && data.players.includes(match) ? match : "";
 
       // What a zone means depends on the skill.
@@ -539,6 +559,28 @@ export function Tracker({
     setDraft(null);
     setTheirs(null);
     resume();
+  };
+
+  /** Name the draft's people, then take the touches up again at `from`. */
+  const openNames = (from: number) => {
+    cancel();
+    player.pause();
+    setNaming({ from });
+  };
+
+  /** Jump to a person's next touch. One at the video's time counts, unless it is theirs already shown. */
+  const showPerson = ({ id, times }: DraftPerson) => {
+    const after = player.getTime() + (naming?.shown === id ? NEAR_PICK : -NEAR_PICK);
+
+    player.pause();
+    player.seek(times.find((t) => t > after) ?? times[0]!);
+    setNaming((n) => n && { ...n, shown: id });
+    if (!panes) videoBox.current?.scrollIntoView?.({ block: "nearest" });
+  };
+
+  const closeNames = () => {
+    if (naming) player.seek(naming.from);
+    setNaming(null);
   };
 
   /** Delete a contact that was never one (a false contact of a model's, or a tap by mistake). */
@@ -716,6 +758,23 @@ export function Tracker({
     }
 
     if (mod || e.altKey) return;
+
+    // While people are named, only a few keys and the video's are live. Once Tab is used, a focused control keeps its own.
+    if (naming) {
+      if (e.key === "Tab") setNaming({ ...naming, tabbed: true });
+      if (e.key === "Tab" || (naming.tabbed && e.key !== "Escape")) return;
+
+      // Focus returns to a picker after a pick, and a letter reaching it would pick another name.
+      e.stopPropagation();
+
+      if (!VIEW_KEYS.has(e.key)) {
+        e.preventDefault();
+        if (e.key === "Enter") startEntry();
+        if (e.key === "Escape") closeNames();
+
+        return;
+      }
+    }
 
     const digit = /^(?:Digit|Numpad)(\d)$/.exec(e.code)?.[1];
 
@@ -953,11 +1012,16 @@ export function Tracker({
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => onKey(e);
+    const byPointer = () => setNaming((n) => (n?.tabbed ? { ...n, tabbed: false } : n));
 
     // Capture phase on window, so no focused element can swallow a shortcut first.
     window.addEventListener("keydown", h, { capture: true });
+    window.addEventListener("pointerdown", byPointer, { capture: true });
 
-    return () => window.removeEventListener("keydown", h, { capture: true });
+    return () => {
+      window.removeEventListener("keydown", h, { capture: true });
+      window.removeEventListener("pointerdown", byPointer, { capture: true });
+    };
   }, []);
 
   // --- Data management -----------------------------------------------------
@@ -1092,7 +1156,6 @@ export function Tracker({
       fill={panes}
     />
   );
-  const subject = data.draft?.astra?.players.find((p) => p.id === reviewed?.player);
   const ending = reviewed?.ending;
   const hint =
     ending &&
@@ -1107,7 +1170,7 @@ export function Tracker({
         left: contacts.length,
         ai: !!reviewed.model,
         detail: [
-          subject?.label,
+          !draft?.player && people.find((p) => p.id === reviewed.player)?.label,
           reviewed.basis === "rotation" && "Server from the rotation",
           unsure.length > 0 && "Check " + unsure.join(", "),
           hint && "Possible ending · " + hint,
@@ -1129,6 +1192,18 @@ export function Tracker({
       onNudge={nudge}
       onStamp={stamp}
       onPlayers={() => setPlayersOpen(true)}
+    />
+  ) : naming && !checking ? (
+    <WhoIsWho
+      people={people}
+      players={data.players}
+      current={naming.shown}
+      release={data.draft?.astra?.release}
+      fill={panes}
+      onName={(id, name) => dispatch({ type: "setDraft", draft: namePerson(data.draft, id, name) })}
+      onShow={showPerson}
+      onPlayers={() => setPlayersOpen(true)}
+      onDone={() => startEntry()}
     />
   ) : (
     <StatEntry
@@ -1157,6 +1232,7 @@ export function Tracker({
       onStep={stepTo}
       onTheirs={startTheirs}
       onAi={!data.events.length && !contacts.length && !data.draft?.rallies.length ? () => setAiOpen(true) : undefined}
+      onNames={people.length && (!draft || reviewed) ? () => openNames(reviewed?.time ?? player.getTime()) : undefined}
       court={entryCourt}
     />
   );
@@ -1308,7 +1384,9 @@ export function Tracker({
           <TrackerPanes arrangement={arrangement} video={video} actions={actions} stats={stats} />
         ) : (
           <>
-            {video}
+            <div ref={videoBox} className="scroll-mt-topbar">
+              {video}
+            </div>
             {actions}
             {stats}
           </>
@@ -1346,23 +1424,18 @@ export function Tracker({
       {aiLoaded && (
         <Suspense fallback={null}>
           <AiDraftDialog
-            astra={{
-              data,
-              roster,
-              duration: player.duration,
-              url: player.source?.type === "file" ? player.source.url : undefined,
-              onApply: (next) => {
-                if (!data.draft?.astra && (data.events.length || data.draft)) return;
-                dispatch({ type: "setDraft", draft: next });
-                cancel();
-                setAiOpen(false);
-              },
-            }}
             open={aiOpen}
             onOpenChange={setAiOpen}
-            meta={data.meta}
+            data={data}
+            roster={roster}
+            duration={player.duration}
             videoTime={player.getTime}
             onMeta={(meta) => dispatch({ type: "setMeta", meta })}
+            onImport={(next) => {
+              dispatch({ type: "setDraft", draft: next });
+              setAiOpen(false);
+              openNames(0);
+            }}
           />
         </Suspense>
       )}

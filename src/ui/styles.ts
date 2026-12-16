@@ -372,6 +372,12 @@ export const COURT_SPOT_TONE = {
   idle: "bg-control text-text hover:bg-control-hover",
 };
 
+/** Someone an AI draft followed: their picture, which jumps the video to them, beside their name's picker. */
+export const PERSON_GRID = "m-0 grid list-none gap-2 p-0 @xl:grid-cols-2 @4xl:grid-cols-3";
+export const PERSON_ROW = "flex min-w-0 items-center gap-3 rounded-md p-1.5 transition-colors duration-150 ease-settle";
+export const PERSON_PHOTO =
+  "grid h-20 w-15 flex-none cursor-pointer place-items-center overflow-hidden rounded-md border border-border bg-control p-0 text-text-dim transition-colors duration-150 ease-settle hover:border-accent focus-visible:outline-2 focus-visible:outline-accent";
+
 /** The rotations' shading scale: the danger colour at one end, the panel in the middle, the accent at the other. */
 export const HEAT_SCALE =
   "bg-linear-to-r from-[color-mix(in_srgb,var(--danger)_45%,var(--panel))] via-panel to-[color-mix(in_srgb,var(--accent)_45%,var(--panel))]";

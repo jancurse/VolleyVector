@@ -4,18 +4,13 @@ import { expect, test } from "vitest";
 import { renamePlayers } from "../../../src/stats/gameSets";
 import { emptyData, parseImport } from "../../../src/stats/store";
 import { parseTouchDraft, proposedMatch } from "../../../src/stats/astra/import";
-import {
-  coachPrompt,
-  hasRotation,
-  instructions,
-  RELEASE,
-  setContext,
-  skillZip,
-} from "../../../src/stats/astra/instructions";
-import { addMark, dropMarks, withoutDraft } from "../../../src/stats/setDraft";
+import { coachPrompt, hasRotation, instructions, setContext, skillZip } from "../../../src/stats/astra/instructions";
+import { RELEASE } from "../../../src/stats/astra/release";
+import { addMark, dropMarks, withDraft, withoutDraft } from "../../../src/stats/setDraft";
 import { toJson } from "../../../src/stats/exporters";
 import type { RosterPlayer } from "../../../src/games/types";
 
+const photo = "data:image/jpeg;base64,/9j/4AAQ";
 const sample = () => JSON.parse(instructions("release").split("```json")[1].split("```")[0]);
 const roster: RosterPlayer[] = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta"].map((name, i) => ({
   name,
@@ -69,16 +64,20 @@ test("the lineup and order switches disclose only the selected set context", () 
         expect(s.includes("startingSlotsItoVI")).toBe(rotation);
       }
     }
-  expect(proposedMatch({ id: "p", label: "Player", name: "Beta", number: 1 }, data, roster)).toBeUndefined();
-  expect(proposedMatch({ id: "p", label: "Player", number: 1 }, data, roster)).toBe("Alpha");
+  expect(proposedMatch({ id: "p", name: "Beta", number: 1 }, data, roster)).toBeUndefined();
+  expect(proposedMatch({ id: "p", number: 1 }, data, roster)).toBe("Alpha");
 });
 
 test.each([RELEASE, "0.9.0", "1.10.0", undefined])(
   "keeps compatible instructions %s in working copies only",
   (release) => {
     const data = emptyData(["Alpha"]);
-    const draft = parseTouchDraft({ ...sample(), release }, data);
+    const raw = { ...sample(), release };
 
+    raw.players[0].photo = photo;
+    const draft = parseTouchDraft(raw, data);
+
+    expect(draft.astra.players[0].photo).toBe(photo);
     draft.astra.players[0].match = "Alpha";
     draft.contacts[1].override = "Alpha";
     draft.contacts[1].uncertain = ["time"];
@@ -86,6 +85,9 @@ test.each([RELEASE, "0.9.0", "1.10.0", undefined])(
     data.draft = dropMarks(addMark(draft, 22));
     expect(parseImport(JSON.parse(toJson(data, []))).draft).toEqual(draft);
     expect(withoutDraft(data).draft).toBeUndefined();
+    const theirs = draft.contacts.filter((c) => !c.player);
+
+    expect(withDraft(data, { ...draft, contacts: theirs }).draft).toEqual({ rallies: draft.rallies, contacts: theirs });
     const renamed = renamePlayers(data, new Map([["Alpha", "Delta"]]));
 
     expect(renamed.draft?.astra?.players[0].match).toBe("Delta");
@@ -111,6 +113,20 @@ test.each([
   Object.assign(raw.rallies[0].contacts[1], patch);
   expect(() => parseTouchDraft(raw, emptyData())).toThrow(/rally 1 contact/);
 });
+
+test.each([
+  "https://example.com/p1.jpg",
+  "data:image/png;base64,iVBORw0KGgo=",
+  "data:image/svg+xml;base64,PHN2Zz4=",
+  photo.padEnd(20_001, "A"),
+  7,
+])("imports a draft without its unusable picture", (bad) => {
+  const raw = sample();
+
+  raw.players[0].photo = bad;
+  expect(parseTouchDraft(raw, emptyData()).astra.players[0]).not.toHaveProperty("photo");
+});
+
 test("checks the clock, opening serve and decisive outcome", () => {
   const raw = sample();
 

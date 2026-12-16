@@ -120,7 +120,13 @@ export function EventLog({
   useEffect(() => {
     const target = list.current?.querySelector("[data-current]") ?? list.current?.querySelector("[data-live]");
 
-    target?.scrollIntoView?.({ block: "nearest" });
+    if (!list.current || !target) return;
+
+    // Only the list scrolls to the row: on a stacked page, `scrollIntoView` would scroll the video away too.
+    const frame = list.current.getBoundingClientRect();
+    const { top, bottom } = target.getBoundingClientRect();
+
+    list.current.scrollTop += Math.min(top - frame.top, Math.max(0, bottom - frame.bottom));
   }, [current?.kind, current?.id, live, pending, total]);
 
   return (

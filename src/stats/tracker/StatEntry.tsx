@@ -63,6 +63,8 @@ type StatEntryProps = {
   review: { left: number; ai: boolean; detail?: string } | null;
   /** Open the AI draft dialog. Present only while the set is empty, where the button shows. */
   onAi?: () => void;
+  /** Say who the draft’s people are; absent when there is nobody to name. */
+  onNames?: () => void;
   /** Discard the recorder's own marks. */
   onClearMarks: () => void;
   /** Delete the contact being described from the draft. */
@@ -105,6 +107,7 @@ export function StatEntry({
   onStep,
   onTheirs,
   onAi,
+  onNames,
   court,
 }: StatEntryProps): JSX.Element {
   const step = draft ? currentStep(draft) : null;
@@ -148,7 +151,7 @@ export function StatEntry({
             New stat <Kbd onAccent>Enter</Kbd>
           </Button>
           {onAi && (
-            <Button variant="ghost" paired onClick={onAi} title="Draft touches or rallies from the video">
+            <Button variant="ghost" paired onClick={onAi} title="Draft the touches from the video">
               <Sparkles size={15} aria-hidden="true" /> Draft with AI
             </Button>
           )}
@@ -200,9 +203,16 @@ export function StatEntry({
           active={step === "player"}
           hint={draft ? (step === "player" ? "press 1–9, 0" : "⇧ + number to change") : "press 1–9, 0 to start"}
           action={
-            <Button variant="text" size="sm" onClick={onPlayers} title="Lineup, substitutions, and the player list">
-              Change
-            </Button>
+            <>
+              <Button variant="text" size="sm" onClick={onPlayers} title="Lineup, substitutions, and the player list">
+                Change
+              </Button>
+              {onNames && (
+                <Button variant="text" size="sm" onClick={onNames} title="Name the players the AI draft followed">
+                  Who is who
+                </Button>
+              )}
+            </>
           }
         >
           <PlayerChoices

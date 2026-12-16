@@ -6,8 +6,8 @@ import type { AppData } from "../types";
 import type { RosterPlayer } from "../../games/types";
 import rules from "./rules.md?raw";
 import checker from "./check.py?raw";
+import { RELEASE } from "./release";
 
-export const RELEASE = "1.2.0";
 const REVISION = 1;
 
 export function instructions(variant: "release" | "development" | "standalone"): string {
