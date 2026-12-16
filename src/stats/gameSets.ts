@@ -3,7 +3,7 @@ import type { Game, RosterPlayer } from "../games/types";
 import { emptyData, nextSetData } from "./store";
 import { readBackup } from "./sync/setSync";
 import type { Backup } from "./sync/setSync";
-import type { AppData, MatchMeta } from "./types";
+import type { AppData, MatchMeta, SetSummary } from "./types";
 
 // How a game's sets relate to the game. A set file names players only by name, so a set player is the roster
 // player with that name. The game owns the teams and date: a set is shown with the game's (`withGameMeta`), so
@@ -179,6 +179,20 @@ export function newSetData(
     },
     rotationLineup(game, roster)
   );
+}
+
+/** A match has at most five sets. */
+const MATCH_SETS = [1, 2, 3, 4, 5];
+
+/** The numbers a game's new set can take: those missing among its sets, then the one after its last. */
+export function openSetNumbers(sets: readonly SetSummary[], local: ReadonlyMap<string, Backup>): number[] {
+  const taken = [
+    ...sets.map((s) => s.setNumber),
+    ...[...local.values()].map((b) => parseInt(b.data.meta.setNumber, 10) || 0),
+  ];
+  const next = Math.max(0, ...taken) + 1;
+
+  return [...MATCH_SETS.filter((n) => n < next && !taken.includes(n)), next];
 }
 
 /** Sets of this game kept in this browser and not yet on the server, by set id. */

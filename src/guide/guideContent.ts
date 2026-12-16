@@ -580,7 +580,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
       {
         title: "Set up the set",
         steps: [
-          "Open the game. On its **Overview** tab press **Add set**, then **Record stats** on the new row.",
+          "Open the game. On its **Overview** tab press **Add set**, then **Record stats** on the new row. If an earlier set is missing, **Add set** asks which one to add.",
           "Load the video: paste a YouTube link and press **Load**, or press **Load local video** for a file on your computer.",
           "Press **Change** beside **Player**. The list starts as the game's squad. The first ten players get the keys `1` to `9` and `0`, in list order, so drag your regulars to the front.",
           "Press **Set lineup** and choose who starts in positions 1 to 6, and the **Libero**. Position 1 serves. A game with rotations starts every set from its first one.",

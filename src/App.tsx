@@ -24,7 +24,7 @@ import { useGames } from "./games/useGames";
 import { useRoster } from "./games/useRoster";
 import { useSetLinks } from "./games/useSetLinks";
 import type { Game } from "./games/types";
-import { localSets, newSetData, rotationLineup, withGameMeta, withLineup } from "./stats/gameSets";
+import { localSets, newSetData, openSetNumbers, rotationLineup, withGameMeta, withLineup } from "./stats/gameSets";
 import { ImportSetsDialog } from "./stats/import/ImportSetsDialog";
 import { addSet, deleteSet, finishSet, importSet, loadSetData, saveSetScore } from "./stats/sets";
 import type { SetSummary } from "./stats/types";
@@ -411,11 +411,10 @@ export function App(): JSX.Element {
   );
   /** The number after every set the game has, on the server or only in this browser. */
   const nextSetNumber = (gameId: string): number =>
-    Math.max(
-      0,
-      ...gameSets.sets.filter((s) => s.gameId === gameId).map((s) => s.setNumber),
-      ...[...localSets(gameId).values()].map((b) => parseInt(b.data.meta.setNumber, 10) || 0)
-    ) + 1;
+    openSetNumbers(
+      gameSets.sets.filter((s) => s.gameId === gameId),
+      localSets(gameId)
+    ).at(-1)!;
   // The open set in the tracker, built here so the signed-out shell below renders the very same element.
   const setPage =
     route.kind === "set" && heldSet ? (
@@ -1005,10 +1004,9 @@ export function App(): JSX.Element {
   };
 
   // A new set is saved straight away, so it is listed; its stats are recorded from its row, or its score typed in.
-  // It follows the game's last set: the same lineup and video, numbered after every set the game has.
-  const addNextSet = async (game: Game) => {
+  // It follows the game's last set: the same lineup and video.
+  const addNewSet = async (game: Game, setNumber: number) => {
     const recorded = gameSets.sets.filter((s) => s.gameId === game.id);
-    const setNumber = nextSetNumber(game.id);
     const last = recorded.at(-1);
     let previous = last ? readBackup(localStorage, last.id)?.data : undefined;
 
@@ -1333,7 +1331,7 @@ export function App(): JSX.Element {
           setsError={gameSets.error}
           onReloadSets={gameSets.reload}
           onOpenSet={(id) => navigate(setRoute(gamesTeamId, allTeams, game.id, id))}
-          onNewSet={addNextSet}
+          onNewSet={addNewSet}
           onDeleteSet={(set) => void removeSet(set)}
           onImportSets={() => setImportingSets({ intoGameId: game.id })}
           onScoreSet={async (set, score) => {

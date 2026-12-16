@@ -85,8 +85,8 @@ type GamePageProps = {
   onDelete: () => void;
   onPrint: () => void;
   onOpenSet: (id: string) => void;
-  /** Add the game's next set; resolves once it is listed. */
-  onNewSet: (game: Game) => Promise<void>;
+  /** Add a set to the game under this number; resolves once it is listed. */
+  onNewSet: (game: Game, setNumber: number) => Promise<void>;
   onDeleteSet: (set: SetSummary) => void;
   onImportSets: () => void;
   /** Type in a set's score; resolves to an error, or null once saved. */
@@ -403,11 +403,11 @@ export function GamePage({
                 flush();
                 onOpenSet(id);
               }}
-              onNew={() => {
+              onNew={(setNumber) => {
                 clearTimeout(timer.current);
                 flush();
 
-                return onNewSet(draft);
+                return onNewSet(draft, setNumber);
               }}
               onDelete={onDeleteSet}
               onImport={onImportSets}
