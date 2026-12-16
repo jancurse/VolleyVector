@@ -34,12 +34,12 @@ VolleyVector is a single-page React 19 + TypeScript + Vite app for building, bro
 - `src/landing/`: the logged-out landing page and what it floats over the hero: the shared sign-in/sign-up auth modal, the request-access form, the rotation showcase, and the no-account `#/try` sandbox that builds a board in memory without touching Supabase. The example boards render through the app's own board surfaces, so they cannot drift.
 - `src/App.tsx`: the top-level component that owns navigation and wires the stores into the shell.
 
-See @docs/architecture.md for how these fit together and the detail behind each.
+See `docs/architecture.md` for how these fit together and the detail behind each.
 
 ## Writing Code
 
 - Always read the style guide (`docs/style_guide.md`) before writing substantial code.
-- We use Prettier, ESLint, and the TypeScript compiler with a 120-character line length. Do not break lines manually. Run Prettier instead. Settings live in @package.json (Prettier), @eslint.config.js (ESLint), and @tsconfig.json (TypeScript).
+- We use Prettier, ESLint, and the TypeScript compiler with a 120-character line length. Do not break lines manually. Run Prettier instead. Settings live in `package.json` (Prettier), `eslint.config.js` (ESLint), and `tsconfig.json` (TypeScript).
 - **Icons: use Lucide (`lucide-react`).** Base UI ships no icons. Render a Lucide component for every UI glyph (`<ChevronRight size={14} />`); never hand-draw an inline `<svg>` icon. The only exceptions are the domain art in `src/court/` (the volleyball, net, and court lines) and the app brand mark, drawn from one geometry source in `src/shell/` with the favicon and icons generated from it.
 - **Keep the board-creator skill in lockstep.** Any change to the bundle format (`src/bundle/types.ts`), the board or annotation model, or the court's geometry, roles, or colours must update `.claude/skills/board-creator/` in the same change (`format.md`, `court.md`, `examples/`, `scripts/validate.mjs`), bumping `FORMAT_VERSION` when the bundle shape changes.
 - **Keep the brand mark in lockstep.** A change to the brand mark or favicon edits the one geometry source (`src/shell/brandMarkGeometry.ts`), reruns `npm run generate:brand` to regenerate the static assets (favicon, maskable icon, OG card, and their PNGs), and updates `docs/brand.md`. Render `BrandMark`/`BrandLockup`, never an inline copy of the glyph, and never hand-edit a generated asset.
@@ -60,7 +60,7 @@ Read the **writing-style** skill before writing or revising any prose: Markdown 
 
 ## Running Code
 
-All commands run from the project root. See @docs/development.md for the full list.
+All commands run from the project root. See `docs/development.md` for the full list.
 
 - `npm run dev` starts the Vite dev server. Run it bare, never with `--port`: Vite auto-picks a free port, and a non-standard port is not in the Supabase auth redirect allow-list.
 - `npm run build` type-checks and builds for production
@@ -71,7 +71,7 @@ Use the diagnostics skill after code changes to ensure formatting, linting, and 
 
 ## Tools
 
-The repo enables the following Claude Code tools (binaries to install are in @docs/development.md):
+The repo enables the following Claude Code tools (binaries to install are in `docs/development.md`):
 
 - **`typescript-lsp`** — use the LSP tool for code intelligence (go-to-definition, find references, hover) instead of grepping for symbols.
 - **`playwright`** — browser automation against the dev server, for verifying UI changes on screen. **The `playwright` skill is mandatory**: load it before driving the browser, and before planning or prescribing any browser check — it decides when a visual check pays off, and the default is no browser at all.
