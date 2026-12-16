@@ -686,17 +686,18 @@ export const GUIDE_TOPICS: GuideTopic[] = [
         intro:
           "Use Astra 6.3 in Codex or ChatGPT with a video you can share. The tracker prepares instructions and imports the returned file. You choose what to send.",
         steps: [
-          "In a set without events or a draft, open **Draft with AI**. Set **Our half of the court** and the video range. If you supply a shorter clip, enter where it starts on the tracker clock.",
-          "Check **Include lineup** and **Include starting rotation**. Turn off the lineup to omit names. Review the context before copying.",
-          "Choose **Download skill**. Install it or give the agent the ZIP and ask it to unpack and follow SKILL.md. Use **Copy short prompt** with the recording. Without the skill, choose **Copy full prompt**.",
-          "Return to **Draft with AI…** under **More actions**. Choose **Import touch draft…** and open draft.json. Check all player matches, roles and starting slots, then press **Apply to pending contacts**. This leaves your set and squad intact.",
-          "Use **Next contact** to review the play. If the player, skill, and zone are right, only press the result. Press `Backspace` to take back the zone. Changing the player here affects only that touch. Reopen **Draft with AI…** to match a placeholder across remaining contacts. For local video, **Show frames** lets you check the player.",
+          "In a set with nothing recorded, press **Draft with AI**. Choose **Our half of the court** and when the set starts and ends. The button beside a time takes the video's. If you give the assistant a shorter clip, fill in **Clip starts at**.",
+          "Untick **Include player names, numbers, and positions** to leave them out of the prompt. **Include the starting rotation, with numbers and positions** still sends the starters' numbers and positions, so untick both to send none.",
+          "Press **Download skill** and install it once, or give the agent the ZIP and ask it to unpack it and follow SKILL.md. Then give the assistant the video and paste the prompt from **Copy prompt**. Without the skill, use **Copy full prompt**.",
+          "Back in **Draft with AI**, press **Import touch draft…** and open the draft.json the assistant gave you. Your player list and lineup stay as they are.",
+          "**Who is who** lists the players the assistant followed, with a picture from the video where it could cut one out. Point at a picture to enlarge it. Pick their names. One the assistant recognised is filled in already. Click a picture to see that player's next touch in the video. If someone is missing from the names, add them with **Change players**.",
+          "Press **Go to touches** and check them one by one. If the player, skill, and zone are right, only press the result. Press `Backspace` to take back the zone. Picking another player there changes only that touch. To change a name on all of a player's remaining touches, press **Who is who** beside **Player**. Touches you have saved keep their name.",
           "Press `N` to jump to the next rally, 3 seconds before its serve. If the draft has a rally that is none, press the bin on that rally's header. Its imported contacts go with it, and your own marks stay.",
           "The scoreboard already shows a score, with a note such as **with 38 rallies not recorded yet**. It counts the draft's rallies as played. A rally stops counting on the draft's word once you record a touch of it.",
           "The team serving next won the previous rally. Review the suggested reason separately. Record a decisive result on our touch or a separate point once. Leave an unclear ending open.",
         ],
         after:
-          "Only recorded events count in published stats. The draft stays in the working set. Reopen the same local video to continue.",
+          "Only recorded touches count in the stats. The pictures are saved with the set and go once your team's last drafted touch is recorded or deleted. A set file you export before then holds them too.",
       },
     ],
     references: [

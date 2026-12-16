@@ -29,7 +29,7 @@ export function EntrySection({
         active && ENTRY_STEP_ACTIVE
       )}
     >
-      <div className="mb-1.5 flex items-baseline justify-between gap-2">
+      <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-2">
         <div className="flex items-baseline gap-2">
           <h3 className="m-0 text-sm font-semibold text-text">{title}</h3>
           {action}
@@ -37,7 +37,7 @@ export function EntrySection({
         {hint && (
           <span
             className={cx(
-              "text-right text-xs pointer-coarse:hidden",
+              "text-xs whitespace-nowrap pointer-coarse:hidden",
               active ? "font-semibold text-accent" : "text-text-dim"
             )}
           >

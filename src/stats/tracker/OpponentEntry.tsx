@@ -82,7 +82,7 @@ export function OpponentEntry({
           Our touch <Kbd>O</Kbd>
         </Button>
         <Button variant="primary" size="sm" onClick={onSave}>
-          {entry.editingId != null ? "Done" : "Save their serve"} <Kbd>Enter</Kbd>
+          {entry.editingId != null ? "Done" : "Save their serve"} <Kbd onAccent>Enter</Kbd>
         </Button>
       </p>
     </section>

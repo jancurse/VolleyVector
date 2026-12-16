@@ -14,6 +14,9 @@ const skill = (x: unknown): x is NonNullable<DraftContact["skill"]> =>
 const basis = (x: unknown): x is NonNullable<DraftContact["basis"]> =>
   x === "review" || x === "video" || x === "rotation";
 const zone = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 9;
+/** A JPEG small enough to be saved with every change to the set. `/9j/` is how one starts in base64. */
+const isPhoto = (x: unknown): x is string =>
+  typeof x === "string" && x.length <= 20_000 && /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(x);
 const obj = (x: unknown): Record<string, unknown> => {
   requireField(x && typeof x === "object" && !Array.isArray(x), "the draft structure");
 
@@ -44,30 +47,31 @@ function info(raw: unknown, saved: boolean): AstraInfo {
     release,
     ...(typeof revision === "number" && { revision }),
     players: players.map((item: unknown, i: number) => {
-      const { id, label, number, name, role, slot, match } = obj(item);
+      const { id, number, name, role, slot, photo, match } = obj(item);
+      const who = "player " + (i + 1);
 
       requireField(
         text(id) &&
           !ids.has(id) &&
-          text(label) &&
           (number === null || (typeof number === "number" && Number.isSafeInteger(number) && number >= 0)),
-        "player " + (i + 1) + " ID, label and jersey number"
+        who + " ID and jersey number"
       );
       ids.add(id);
       requireField(
         (role === undefined || POSITIONS.some((p) => p === role)) &&
           (slot === undefined || (typeof slot === "number" && Number.isInteger(slot) && slot >= 1 && slot <= 6)) &&
           (name === undefined || text(name)),
-        "the name or position for " + label
+        "the name or position for " + who
       );
 
       return {
         id,
-        label,
         number,
         ...(text(role) && { role }),
         ...(typeof slot === "number" && { slot }),
         ...(text(name) && { name }),
+        // A picture only helps to name them, so a bad one is left out and the draft still imports.
+        ...(isPhoto(photo) && { photo }),
         ...(saved && text(match) && { match }),
       };
     }),

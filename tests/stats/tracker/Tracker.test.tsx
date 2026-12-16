@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
@@ -567,7 +567,7 @@ describe("Tracker", () => {
       format: 1,
       variant: "release",
       release: "0.9.0",
-      players: [{ id: "p", label: "Player 1", number: null, role: "libero" }],
+      players: [{ id: "p", number: null, role: "libero", photo: "data:image/jpeg;base64,/9j/4AAQ" }],
       rallies: [
         {
           start: 1,
@@ -583,31 +583,33 @@ describe("Tracker", () => {
       ],
     };
     const importDraft = async () => {
+      await userEvent.click(screen.getByRole("button", { name: "Draft with AI" }));
       await userEvent.upload(
-        screen.getByLabelText("Import touch draft…"),
+        await screen.findByLabelText("Import touch draft…"),
         new File([JSON.stringify(touchDraft)], "draft.json", { type: "application/json" })
       );
+      await screen.findByRole("region", { name: "Who is who" });
+    };
+    const name = () => screen.getByRole("combobox", { name: "Name of Player 1" });
+    const pickName = async (option: string) => {
+      await userEvent.click(name());
+      await userEvent.click(await screen.findByRole("option", { name: option }));
     };
 
-    test("imports suggestions without replacing setup, confirms their serve and corrects one close contact", async () => {
+    test("an import leaves the setup alone, fills in a recognised player, and corrects one contact", async () => {
       const initial = emptyData(["Player A", "Player B"]);
 
       initial.meta.libero = "Player A";
       const { last } = renderTracker(initial);
 
-      await userEvent.click(screen.getByRole("button", { name: "Draft with AI" }));
-      expect(await screen.findByRole("button", { name: "Download skill" })).toBeEnabled();
-      expect(screen.getByRole("checkbox", { name: "Include lineup" })).toBeChecked();
-      expect(screen.getByRole("checkbox", { name: "Include starting rotation" })).not.toBeChecked();
-
       await importDraft();
-      expect(await screen.findByText(/instructions are older/)).toBeInTheDocument();
-      expect(screen.getByRole("combobox", { name: "Match Player 1" })).toHaveTextContent("Player A");
-      await userEvent.click(screen.getByRole("button", { name: "Apply to pending contacts" }));
+      expect(screen.getByText(/made with version 0\.9\.0 of the skill/)).toBeInTheDocument();
+      expect(name()).toHaveTextContent("Player A");
       expect(last()?.players).toEqual(initial.players);
       expect(last()?.meta).toEqual(initial.meta);
       expect(last()?.events).toEqual([]);
-      await userEvent.click(await screen.findByRole("button", { name: /Next contact/ }));
+
+      await userEvent.click(screen.getByRole("button", { name: /Go to touches/ }));
       await userEvent.click(await screen.findByRole("button", { name: /Save their serve/ }));
       expect(await section("Stat entry").findByText(/Player A · Block/)).toBeInTheDocument();
       await userEvent.click(section("Stat entry").getByRole("button", { name: /Player B/ }));
@@ -615,56 +617,118 @@ describe("Tracker", () => {
       await userEvent.keyboard("{ArrowDown}");
       expect(await section("Stat entry").findByText(/Player A · Defense/)).toBeInTheDocument();
       expect(section("Stat entry").getByText(/Possible ending · Error/)).toBeInTheDocument();
-      expect(last()?.events).toMatchObject([{ kind: "opponent" }]);
 
+      // The corrected touch no longer counts as the player's, and keeps its name when the player's changes.
+      await userEvent.click(screen.getByRole("button", { name: "Who is who" }));
+      expect(screen.getByText(/1 touch$/)).toBeInTheDocument();
+      await pickName("Choose name");
+      await userEvent.click(screen.getByRole("button", { name: /Go to touches/ }));
+      expect(await section("Stat entry").findByText(/_ · Defense/)).toBeInTheDocument();
       await userEvent.keyboard("{ArrowUp}");
       expect(await section("Stat entry").findByText(/Player B · Block/)).toBeInTheDocument();
+      expect(last()?.events).toMatchObject([{ kind: "opponent" }]);
+
       await userEvent.keyboard("2");
       expect(last()?.events).toContainEqual(expect.objectContaining({ stat: "block", result: "touch", zone: "0" }));
     });
 
-    test("keeps the matches through Escape and Back, matches a placeholder after reopening, and undoes that match", async () => {
-      renderTracker(emptyData(["Player A", "Player B"]));
-      const match = () => screen.getByRole("combobox", { name: "Match Player 1" });
-      const pick = async (name: string) => {
-        await userEvent.click(match());
-        await userEvent.click(await screen.findByRole("option", { name }));
-      };
-
-      await userEvent.click(screen.getByRole("button", { name: "Draft with AI" }));
-      await screen.findByRole("button", { name: "Download skill" });
+    test("a picture jumps through the player's touches, and the touches are then taken up from the first", async () => {
+      renderTracker();
+      await loadVideo();
       await importDraft();
-      expect(await screen.findByRole("combobox", { name: "Match Player 1" })).toHaveTextContent("Unmatched");
-      await pick("Player B");
-      await userEvent.keyboard("{Escape}");
-      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-      await userEvent.click(screen.getByRole("button", { name: "Draft with AI" }));
-      expect(await screen.findByRole("combobox", { name: "Match Player 1" })).toHaveTextContent("Player B");
-      await userEvent.click(screen.getByRole("button", { name: "Back" }));
-      await userEvent.click(screen.getByRole("button", { name: "Review players" }));
-      expect(match()).toHaveTextContent("Player B");
 
-      await pick("Unmatched");
-      await userEvent.click(screen.getByRole("button", { name: "Apply to pending contacts" }));
-      await userEvent.click(await screen.findByRole("button", { name: /Next contact/ }));
+      const video = document.querySelector("video")!;
+
+      for (const time of [5, 5.5, 5]) {
+        await userEvent.click(screen.getByRole("button", { name: "Show Player 1’s next touch" }));
+        expect(video.currentTime).toBe(time);
+      }
+
+      await userEvent.keyboard("{Enter}");
+      expect(await screen.findByRole("button", { name: /Save their serve/ })).toBeInTheDocument();
+      expect(video.currentTime).toBe(1);
+    });
+
+    test("a name counts for all of a player's touches, can be changed from a touch, and is undone", async () => {
+      renderTracker(emptyData(["Player A", "Player B"]));
+      await importDraft();
+      expect(name()).toHaveTextContent("Choose name");
+
+      await userEvent.click(screen.getByRole("button", { name: /Go to touches/ }));
       await userEvent.click(await screen.findByRole("button", { name: /Save their serve/ }));
       expect(await section("Stat entry").findByText(/Player 1 · Check player/)).toBeInTheDocument();
-      expect(section("Stat entry").queryByText(/Player [AB] · Block/)).not.toBeInTheDocument();
 
-      await userEvent.click(screen.getByRole("button", { name: "Set actions" }));
-      await userEvent.click(await screen.findByRole("menuitem", { name: "Draft with AI…" }));
-      await screen.findByRole("combobox", { name: "Match Player 1" });
-      await pick("Player A");
-      await userEvent.click(screen.getByRole("button", { name: "Apply to pending contacts" }));
-      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-      await userEvent.click(screen.getByRole("button", { name: /Next contact/ }));
-      expect(await section("Stat entry").findByText(/Player A · (Block|Defense)/)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Who is who" }));
+      await pickName("Player B");
+      await userEvent.keyboard("{Enter}");
+      expect(await section("Stat entry").findByText(/Player B · Block/)).toBeInTheDocument();
+      expect(section("Stat entry").queryByText(/Player 1/)).not.toBeInTheDocument();
+      await userEvent.keyboard("{ArrowDown}");
+      expect(await section("Stat entry").findByText(/Player B · Defense/)).toBeInTheDocument();
 
-      await userEvent.keyboard("{Escape}");
+      await userEvent.click(screen.getByRole("button", { name: "Who is who" }));
       await userEvent.click(screen.getByRole("button", { name: /Undo/ }));
-      await userEvent.click(screen.getByRole("button", { name: "Set actions" }));
-      await userEvent.click(await screen.findByRole("menuitem", { name: "Draft with AI…" }));
-      expect(await screen.findByRole("combobox", { name: "Match Player 1" })).toHaveTextContent("Unmatched");
+      expect(name()).toHaveTextContent("Choose name");
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("region", { name: "Who is who" })).not.toBeInTheDocument();
+    });
+
+    test("while players are named, stray keys change nothing and a wrong file says so", async () => {
+      const { last } = renderTracker(emptyData(["Eva", "Sam", "Nina"]));
+
+      await userEvent.click(screen.getByRole("button", { name: "Draft with AI" }));
+      await userEvent.upload(
+        await screen.findByLabelText("Import touch draft…"),
+        new File(["not json"], "draft.json", { type: "application/json" })
+      );
+      expect(await screen.findByRole("alert")).toHaveTextContent("This file isn’t a draft");
+      await userEvent.click(screen.getByRole("button", { name: "Close" }));
+      await importDraft();
+      await pickName("Eva");
+
+      const before = last();
+
+      await userEvent.keyboard("1s+n{Tab}");
+      expect(name()).toHaveTextContent("Eva");
+      expect(last()).toBe(before);
+
+      // Reached by Tab, a picker keeps Enter.
+      act(() => name().focus());
+      await userEvent.keyboard("{Enter}");
+      expect(await screen.findByRole("option", { name: "Choose name" })).toBeInTheDocument();
+    });
+
+    test.each([
+      { names: true, rotation: true },
+      { names: true, rotation: false },
+      { names: false, rotation: true },
+      { names: false, rotation: false },
+    ])("the copied prompt holds what is ticked: names $names, rotation $rotation", async ({ names, rotation }) => {
+      const initial = emptyData([..."ABCDEF"].map((c) => `Player ${c}`));
+
+      initial.meta.lineup = initial.players;
+      initial.meta.ourHalf = "near";
+      renderTracker(initial);
+      await loadVideo();
+      document.querySelector("video")!.currentTime = 2;
+
+      const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+
+      await userEvent.click(screen.getByRole("button", { name: "Draft with AI" }));
+      const dialog = within(await screen.findByRole("dialog"));
+
+      if (!names) await userEvent.click(dialog.getByRole("checkbox", { name: "Include player names" }));
+      if (!rotation) await userEvent.click(dialog.getByRole("checkbox", { name: "Include the starting rotation" }));
+      await userEvent.click(dialog.getByRole("button", { name: "Set starts at: use the video’s time" }));
+      await userEvent.type(dialog.getByLabelText("Clip starts at"), "0:30");
+      await userEvent.click(dialog.getByRole("button", { name: "Copy prompt" }));
+
+      const prompt = writeText.mock.calls[0]![0];
+
+      expect(prompt.includes("Player A")).toBe(names);
+      expect(prompt.includes("startingSlotsItoVI")).toBe(rotation);
+      expect(prompt).toContain('"from":2,"to":"end","offset":30');
+      writeText.mockRestore();
     });
 
     test("removing a rally whose contact is open closes that entry and goes on to the next contact", async () => {
@@ -673,7 +737,7 @@ describe("Tracker", () => {
       const { last } = renderTracker({
         ...emptyData(["Player A", "Player B"]),
         draft: {
-          astra: { format: 1, players: [{ id: "p", label: "Player 1", number: null }] },
+          astra: { format: 1, players: [{ id: "p", number: null }] },
           rallies: [10, 40].map((start) => ({ start, end: start + 2, serving: "us" })),
           contacts: [serveAt(1, 10), serveAt(2, 40)],
         },
@@ -695,13 +759,12 @@ describe("Tracker", () => {
       const dialog = within(await screen.findByRole("dialog"));
 
       expect(dialog.queryByLabelText(/API key/i)).not.toBeInTheDocument();
-      const short = dialog.getByRole("button", { name: "Copy short prompt" });
+      const short = dialog.getByRole("button", { name: "Copy prompt" });
       const full = dialog.getByRole("button", { name: "Copy full prompt" });
 
       expect(short).toBeDisabled();
       expect(full).toBeDisabled();
-      await userEvent.click(dialog.getByRole("combobox", { name: "Our half of the court" }));
-      await userEvent.click(await screen.findByRole("option", { name: "Near the camera" }));
+      await userEvent.click(dialog.getByRole("button", { name: "Near the camera" }));
       expect(short).toBeEnabled();
       expect(full).toBeEnabled();
       await userEvent.type(dialog.getByLabelText("Set starts at"), "02:00");

@@ -139,13 +139,15 @@ export type DraftContact = {
  */
 export type SetDraft = { rallies: DraftRally[]; contacts: DraftContact[]; astra?: AstraInfo };
 
+/** Someone a model followed through the video. */
 export type DraftPlayer = {
   id: string;
-  label: string;
   number: number | null;
   role?: string;
   slot?: number;
   name?: string;
+  /** A small picture of them cut out of the video, as a data URL. */
+  photo?: string;
   /** The set's player this is, by name; absent while unmatched. */
   match?: string;
 };

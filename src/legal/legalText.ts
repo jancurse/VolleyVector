@@ -3,11 +3,11 @@
 // proportionate to a free, non-commercial app for a small invited group. Prose lines are not wrapped to a
 // width (markdown soft-wraps), so a sentence stays on one line.
 
-export const LEGAL_UPDATED = "15 December 2026";
+export const LEGAL_UPDATED = "16 December 2026";
 
 // The version recorded against an account when it accepts. Bump this (a sortable date) whenever the
 // notice below changes materially, so a record reflects which text was agreed to.
-export const LEGAL_VERSION = "2026-12-15";
+export const LEGAL_VERSION = "2026-12-16";
 
 export const LEGAL_MARKDOWN = `# Terms & Privacy
 
@@ -45,7 +45,7 @@ The app relies on two third-party providers, which process and store your data o
 - **[Supabase](https://supabase.com)** hosts the database and handles sign-in.
 - **[Cloudflare](https://www.cloudflare.com)** serves the app.
 
-With **Draft with AI**, the coach chooses whether to share the recording and set information, including player names, with an external assistant. VolleyVector does not upload them to the assistant.
+With **Draft with AI**, the coach chooses whether to share the recording and set information, including player names, with an external assistant. VolleyVector does not upload them to the assistant. The draft the coach imports can hold a small picture of each player, cut out of the recording. It is stored with the set for the team until the team's last drafted touch is recorded or deleted. A set file the coach downloads before then holds it too.
 
 If you ask the **Ask** assistant a question, the question, the rest of that conversation, and the name of the page you are on are sent to **[Anthropic](https://www.anthropic.com)** so its Claude model can answer. Nothing is sent unless you ask, and the app keeps only the time of each question, to limit how many you can ask a day.
 

@@ -1,6 +1,7 @@
 """Run with python3 check.py draft.json [video_duration_seconds]."""
 import json
 import math
+import re
 import sys
 
 results = {
@@ -25,6 +26,10 @@ def string(value):
     return isinstance(value, str) and value.strip()
 
 
+def photo(value):
+    return string(value) and len(value) <= 20000 and re.fullmatch(r"data:image/jpeg;base64,/9j/[A-Za-z0-9+/]+=*", value)
+
+
 def check(data, duration):
     require(type(data["format"]) is int and data["format"] == 1, "format")
     require(data["variant"] in ("release", "standalone", "development"), "variant")
@@ -37,12 +42,13 @@ def check(data, duration):
     ids = set()
     require(isinstance(data["players"], list), "players")
     for p in data["players"]:
-        require(string(p["id"]) and p["id"] not in ids and string(p["label"]), "player id or label")
+        require(string(p["id"]) and p["id"] not in ids, "player id")
         ids.add(p["id"])
         require(p["number"] is None or type(p["number"]) is int and p["number"] >= 0, "number")
         require("name" not in p or string(p["name"]), "name")
         require("role" not in p or p["role"] in ("setter","outside","middle","opposite","libero"), "role")
         require("slot" not in p or type(p["slot"]) is int and 1 <= p["slot"] <= 6, "slot")
+        require("photo" not in p or photo(p["photo"]), "photo of " + p["id"])
     last = -1
     rallies = data["rallies"]
     require(isinstance(rallies, list) and rallies, "rallies")
