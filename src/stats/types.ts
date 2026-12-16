@@ -120,6 +120,8 @@ export type DraftContact = {
   side?: Team;
   /** A guess at the skill. */
   skill?: Exclude<Skill, "misc">;
+  /** A guess at the zone. */
+  zone?: string;
   /** Placed by a model, not marked by the recorder. */
   model?: true;
   /** Who the model says touched it: the `id` of a `DraftPlayer`. */

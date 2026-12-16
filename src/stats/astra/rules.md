@@ -12,7 +12,14 @@ Astra 6.3 only. Start every reply with the variant and release shown above, incl
 
 ## Classify
 
-Serve starts the rally. Receive is the first touch off their serve. Set prepares a teammate to attack. Attack aims to score, including tips and rolls. Block touches their attack above the net. Defense digs an attack or freeball or covers a deflection. Freeball sends an easy return. Use the lowercase codes in the example and checklist. Record no grades, zones, scores or opponent non-serves.
+Serve starts the rally. Receive is the first touch off their serve. Set prepares a teammate to attack. Attack aims to score, including tips and rolls. Block touches their attack above the net. Defense digs an attack or freeball or covers a deflection. Freeball sends an easy return. Use the lowercase codes in the example and checklist. Record no grades, scores or opponent non-serves.
+
+## Give each of our contacts a zone
+
+1. Facing the net from our baseline, our court reads left to right 4 3 2 at the net, 7 8 9 in the middle and 5 6 1 at the back. From the same seat their court reads 2 3 4 at the net, 9 8 7 in the middle and 1 6 5 at the back. If our half is the far one, the camera faces us, so read every row right to left.
+2. Serve, attack and freeball take the zone on their court where the ball lands or an opponent first plays it. Receive and defense take the zone on our court where our player plays the ball.
+3. Set takes who was set: 1 back row, 2 opposite, 3 middle, 4 outside, 5 libero, 6 pipe.
+4. Use 0 for a block and for an attack that is blocked. Omit zone if the ball goes out or into the net, or if you cannot see the spot.
 
 ## Establish the winner before the reason
 
@@ -25,11 +32,11 @@ Serve starts the rally. Receive is the first touch off their serve. Set prepares
 
 In this synthetic example we serve the second rally, so we won the first. The footage also shows our attack landing untouched. The second rally has no known winner. Replace all example data and set variant and release from the header.
 ```json
-{"format":1,{{provenance}},"players":[{"id":"p1","label":"Player 1","number":null,"role":"libero"},{"id":"p2","label":"Player 2","number":9},{"id":"p3","label":"Player 3","number":12}],"rallies":[{"start":10,"end":16,"serving":"them","contacts":[{"time":10,"side":"them","skill":"serve"},{"time":11.3,"side":"us","skill":"receive","player":"p1","basis":"review"},{"time":12.6,"side":"us","skill":"set","player":"p2","basis":"video"},{"time":14,"side":"us","skill":"attack","player":"p3","basis":"video"}],"ending":{"result":"kill"}},{"start":30,"end":32,"serving":"us","contacts":[{"time":30,"side":"us","skill":"serve","player":"p2","basis":"video"}]}]}
+{"format":1,{{provenance}},"players":[{"id":"p1","label":"Player 1","number":null,"role":"libero"},{"id":"p2","label":"Player 2","number":9},{"id":"p3","label":"Player 3","number":12}],"rallies":[{"start":10,"end":16,"serving":"them","contacts":[{"time":10,"side":"them","skill":"serve"},{"time":11.3,"side":"us","skill":"receive","player":"p1","basis":"review","zone":5},{"time":12.6,"side":"us","skill":"set","player":"p2","basis":"video","zone":4},{"time":14,"side":"us","skill":"attack","player":"p3","basis":"video","zone":1}],"ending":{"result":"kill"}},{"start":30,"end":32,"serving":"us","contacts":[{"time":30,"side":"us","skill":"serve","player":"p2","basis":"video","zone":6}]}]}
 ```
 - Format is 1. Variant is release, development or standalone. Release is a three-part version string. Only development adds a positive integer revision.
 - Each player needs a unique nonempty string id, label and integer number or null. Optional name must come from supplied context. Optional role is setter, outside, middle, opposite or libero. Optional slot is starting position 1–6. Omit unknown optional fields.
 - Check nonempty rallies in time order. Previous end < start ≤ end. Each serving and side is us or them. Check nonempty contacts in time order within each rally. Exactly one opening serve must match start and serving. Their serve has no player or basis.
-- Skills are serve, receive, set, attack, block, defense, freeball. Optional uncertain is a list drawn from ["contact","time","skill"]. Flag a possible glancing touch, estimated timestamp or ambiguous action even if the player is clear. Every contact of ours references a listed player. Basis is video for visual identification, rotation for an inferred server only, or review for tentative choices.
+- Skills are serve, receive, set, attack, block, defense, freeball. Optional uncertain is a list drawn from ["contact","time","skill"]. Flag a possible glancing touch, estimated timestamp or ambiguous action even if the player is clear. Every contact of ours references a listed player. Basis is video for visual identification, rotation for an inferred server only, or review for tentative choices. Optional zone is an integer 0–9.
 - Allowed final results by skill are serve (ace, out, net), receive or defense (error), set (over_score, error, handling), attack (kill, block_tool, block_kill, out, net, handling), block (kill, tool, net), freeball (point, out, net, handling). A separate ending looks like {"winner":"us","reason":"attack_error"}. Reasons for us are serve_error, attack_error, fault, other. For them use ace, kill, other. Use other only for a known different cause.
 - Reconcile each serve with the ledger. For each proposed ending, check the winner against the next serving side again. Report the source of any final winner without a next serve. Count rallies, our contacts, their serves and assignments by basis. Check each reference and the last rally. Report these counts and unresolved moments with the file. If file output is unavailable, return the complete JSON in one code block.

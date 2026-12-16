@@ -575,7 +575,7 @@ describe("Tracker", () => {
           serving: "them",
           contacts: [
             { time: 1, side: "them", skill: "serve" },
-            { time: 5, side: "us", skill: "block", player: "p", basis: "review" },
+            { time: 5, side: "us", skill: "block", player: "p", basis: "review", zone: 0 },
             { time: 5.5, side: "us", skill: "defense", player: "p", basis: "video" },
           ],
           ending: { result: "error" },
@@ -616,6 +616,11 @@ describe("Tracker", () => {
       expect(await section("Stat entry").findByText(/Player A · Defense/)).toBeInTheDocument();
       expect(section("Stat entry").getByText(/Possible ending · Error/)).toBeInTheDocument();
       expect(last()?.events).toMatchObject([{ kind: "opponent" }]);
+
+      await userEvent.keyboard("{ArrowUp}");
+      expect(await section("Stat entry").findByText(/Player B · Block/)).toBeInTheDocument();
+      await userEvent.keyboard("2");
+      expect(last()?.events).toContainEqual(expect.objectContaining({ stat: "block", result: "touch", zone: "0" }));
     });
 
     test("keeps the matches through Escape and Back, matches a placeholder after reopening, and undoes that match", async () => {

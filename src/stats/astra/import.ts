@@ -13,6 +13,7 @@ const skill = (x: unknown): x is NonNullable<DraftContact["skill"]> =>
   typeof x === "string" && ["serve", "receive", "set", "attack", "block", "defense", "freeball"].includes(x);
 const basis = (x: unknown): x is NonNullable<DraftContact["basis"]> =>
   x === "review" || x === "video" || x === "rotation";
+const zone = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 9;
 const obj = (x: unknown): Record<string, unknown> => {
   requireField(x && typeof x === "object" && !Array.isArray(x), "the draft structure");
 
@@ -162,6 +163,8 @@ export function parseTouchDraft(raw: unknown, data: AppData, duration = 0): SetD
         );
         contact.player = c.player;
         contact.basis = c.basis;
+        requireField(c.zone === undefined || zone(c.zone), at + "zone");
+        if (c.zone !== undefined) contact.zone = String(c.zone);
       } else requireField(c.player === undefined && c.basis === undefined, at + "opponent serve");
       contacts.push(contact);
     }
@@ -216,6 +219,7 @@ export function restoreSuggestions(raw: unknown, draft: SetDraft): SetDraft {
         ...(text(row.player) &&
           astra.players.some((p) => p.id === row.player) &&
           basis(row.basis) && { player: row.player, basis: row.basis }),
+        ...(text(row.zone) && /^\d$/.test(row.zone) && { zone: row.zone }),
         ...(row.uncertain !== undefined && { uncertain: uncertainty(row.uncertain, "saved ") }),
         ...(text(row.override) && { override: row.override }),
         ...(row.ending !== undefined && { ending: readEnding(row.ending, c, true, "saved ") }),
