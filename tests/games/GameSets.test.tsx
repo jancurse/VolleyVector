@@ -23,10 +23,10 @@ const SET: SetSummary = {
   updatedBy: "Coach",
 };
 
-function renderSets(canEdit: boolean, error: string | null = null, data?: ReadonlyMap<string, AppData>) {
+function renderSets(canEdit: boolean, error: string | null = null, data?: ReadonlyMap<string, AppData>, set = SET) {
   const handlers = {
     onOpen: vi.fn(),
-    onNew: vi.fn(() => Promise.resolve()),
+    onNew: vi.fn((_setNumber: number) => Promise.resolve()),
     onDelete: vi.fn(),
     onImport: vi.fn(),
     onScore: vi.fn((_set: SetSummary, _score: { us: number; them: number } | null) =>
@@ -40,7 +40,7 @@ function renderSets(canEdit: boolean, error: string | null = null, data?: Readon
 
   render(
     <TooltipProvider>
-      <GameSets sets={[SET]} local={local} loading={false} error={error} data={data} canEdit={canEdit} {...handlers} />
+      <GameSets sets={[set]} local={local} loading={false} error={error} data={data} canEdit={canEdit} {...handlers} />
     </TooltipProvider>
   );
 
@@ -62,13 +62,30 @@ describe("GameSets", () => {
     { name: "Record stats for set 1", handler: "onOpen" },
     { name: "Record stats for set 2", handler: "onOpen" },
     { name: "Delete set 1", handler: "onDelete" },
-    { name: "Add set", handler: "onNew" },
   ] as const)("$name calls $handler", async ({ name, handler }) => {
     const handlers = renderSets(true);
 
     await userEvent.click(screen.getByRole("button", { name }));
 
     expect(handlers[handler]).toHaveBeenCalled();
+  });
+
+  test("Add set takes the next number", async () => {
+    const handlers = renderSets(true);
+
+    await userEvent.click(screen.getByRole("button", { name: "Add set" }));
+
+    expect(handlers.onNew).toHaveBeenCalledWith(3);
+  });
+
+  test("with sets missing, Add set asks which one to add", async () => {
+    const handlers = renderSets(true, null, undefined, { ...SET, setNumber: 4 });
+
+    await userEvent.click(screen.getByRole("button", { name: "Add set" }));
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Set 1", "Set 3", "Set 5"]);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Set 1" }));
+
+    expect(handlers.onNew).toHaveBeenCalledExactlyOnceWith(1);
   });
 
   test("the video link starts just before the set's first action", () => {

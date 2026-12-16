@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import { Check, Plus, Trash2, Upload, Video, X } from "lucide-react";
 
 import { youtubeAt } from "../stats/clips";
+import { openSetNumbers } from "../stats/gameSets";
 import { GuideLink } from "../guide/GuideLink";
 import { ResultBadge } from "../stats/ResultBadge";
 import { extractYoutubeId } from "../stats/youtube";
@@ -12,6 +13,7 @@ import type { Backup } from "../stats/sync/setSync";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 import { Input } from "../ui/Input";
+import { Menu, MenuItem } from "../ui/Menu";
 import { Table, TableCell, TableHeadCell } from "../ui/Table";
 import { CALLOUT_WARN, cx, MUTED, PANEL, PANEL_TITLE, TAG_CHIP, THEM_TEXT, US_TEXT } from "../ui/styles";
 import { ExternalLink } from "../ui/ExternalLink";
@@ -31,8 +33,8 @@ type GameSetsProps = {
   shared?: boolean;
   /** Open a set in the tracker. */
   onOpen: (id: string) => void;
-  /** Add the next set; resolves once it is a row. */
-  onNew: () => Promise<void>;
+  /** Add a set under this number; resolves once it is a row. */
+  onNew: (setNumber: number) => Promise<void>;
   onDelete: (set: SetSummary) => void;
   onImport: () => void;
   /** Type in a set's score, or remove the typed one with null; resolves to an error, or null once saved. */
@@ -189,6 +191,17 @@ export function GameSets({
   // A set started in this browser that never reached the server is listed from its local copy.
   const onlyLocal = canEdit ? [...local].filter(([id]) => !sets.some((s) => s.id === id)) : [];
   const [adding, setAdding] = useState(false);
+  const numbers = openSetNumbers(sets, local);
+  const add = (setNumber: number) => {
+    setAdding(true);
+    void onNew(setNumber).finally(() => setAdding(false));
+  };
+  const addButton = (onClick?: () => void) => (
+    <Button onClick={onClick} disabled={loading || adding || !!error}>
+      <Plus size={15} aria-hidden="true" />
+      Add set
+    </Button>
+  );
 
   return (
     <section className={cx(PANEL, "max-w-full min-w-[min(100%,32rem)]")} aria-labelledby="sets-title">
@@ -207,16 +220,17 @@ export function GameSets({
               <Upload size={15} aria-hidden="true" />
               Import set files
             </Button>
-            <Button
-              onClick={() => {
-                setAdding(true);
-                void onNew().finally(() => setAdding(false));
-              }}
-              disabled={loading || adding || !!error}
-            >
-              <Plus size={15} aria-hidden="true" />
-              Add set
-            </Button>
+            {numbers.length > 1 ? (
+              <Menu trigger={addButton()}>
+                {numbers.map((n) => (
+                  <MenuItem key={n} onClick={() => add(n)}>
+                    Set {n}
+                  </MenuItem>
+                ))}
+              </Menu>
+            ) : (
+              addButton(() => add(numbers[0]!))
+            )}
           </div>
         )}
       </div>
