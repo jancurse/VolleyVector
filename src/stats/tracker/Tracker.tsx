@@ -272,7 +272,7 @@ export function Tracker({
    * the contact, shown as a suggestion like a predicted one.
    */
   const startEntry = (
-    opts: { player?: string; stat?: Skill; type?: string; fresh?: boolean } = {},
+    opts: { player?: string; stat?: Skill; type?: string; zone?: string; fresh?: boolean } = {},
     at?: number,
     guess?: Skill
   ) => {
@@ -335,6 +335,7 @@ export function Tracker({
     setDraft({
       ...d,
       type: opts.type ?? predictType(last, stat, detailed),
+      zone: opts.zone ?? "",
       suggested: { player: d.suggested.player && !opts.player, stat: d.suggested.stat && !opts.stat },
     });
   };
@@ -450,7 +451,7 @@ export function Tracker({
 
   /**
    * Open a draft contact at its time. A serve the draft gives them opens as their entry, with or without detailed
-   * stats. Any other starts an entry with the player the draft suggests.
+   * stats. Any other starts an entry with the player and zone the draft suggests.
    */
   const openContact = (c: DraftContact, opts: { player?: string; stat?: Skill; type?: string } = {}) => {
     player.seek(c.time);
@@ -463,7 +464,10 @@ export function Tracker({
       const match = c.override ?? person?.match;
       const playerName = match && data.players.includes(match) ? match : "";
 
-      startEntry({ ...opts, player: opts.player ?? (c.player ? playerName : undefined) }, c.time, c.skill);
+      // What a zone means depends on the skill.
+      const zone = opts.stat && opts.stat !== c.skill ? undefined : c.zone;
+
+      startEntry({ ...opts, player: opts.player ?? (c.player ? playerName : undefined), zone }, c.time, c.skill);
     }
   };
 

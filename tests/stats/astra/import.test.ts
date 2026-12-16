@@ -82,6 +82,7 @@ test.each([RELEASE, "0.9.0", "1.10.0", undefined])(
     draft.astra.players[0].match = "Alpha";
     draft.contacts[1].override = "Alpha";
     draft.contacts[1].uncertain = ["time"];
+    expect(draft.contacts[1].zone).toBe("5");
     data.draft = dropMarks(addMark(draft, 22));
     expect(parseImport(JSON.parse(toJson(data, []))).draft).toEqual(draft);
     expect(withoutDraft(data).draft).toBeUndefined();
@@ -103,6 +104,7 @@ test.each([
   { basis: "rotation" },
   { player: "unknown" },
   { uncertain: ["invented"] },
+  { zone: 10 },
 ])("rejects an invalid contact %j without dropping it", (patch) => {
   const raw = sample();
 

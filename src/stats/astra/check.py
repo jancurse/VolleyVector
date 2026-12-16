@@ -64,6 +64,7 @@ def check(data, duration):
             if c["side"] == "us":
                 require(c["player"] in ids and c["basis"] in ("video", "rotation", "review"), where + "player")
                 require(c["basis"] != "rotation" or j == 0, where + "basis")
+                require("zone" not in c or type(c["zone"]) is int and 0 <= c["zone"] <= 9, where + "zone")
             else:
                 require(c["side"] == "them" and j == 0 and "player" not in c and "basis" not in c, where + "side")
         if "ending" in r:

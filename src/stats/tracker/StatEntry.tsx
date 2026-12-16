@@ -353,7 +353,9 @@ export function StatEntry({
           <span>
             <Kbd>Esc</Kbd> cancel
           </span>
-          {!editing && draft.stat !== "misc" && <span>Saves automatically once the zone is set</span>}
+          {!editing && draft.stat !== "misc" && (
+            <span>Saves automatically once the {draft.zone ? "result" : "zone"} is set</span>
+          )}
         </p>
       )}
     </section>

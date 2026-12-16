@@ -251,6 +251,18 @@ describe("draft", () => {
     expect(clearLast(d).zone).toBe("");
     expect(clearLast(setField(newDraft(0, "M", "serve"), "result", "out")).result).toBe("");
   });
+
+  test.each([
+    { stat: "attack", result: "kill", zone: "5" },
+    { stat: "attack", result: "out", zone: "0" },
+    // Its optional reason comes before the zone, so the zone is asked for.
+    { stat: "defense", result: "error", zone: "" },
+  ] as const)("a zone filled in before $stat $result ends as '$zone'", ({ stat, result, zone }) => {
+    const d = { ...newDraft(0, "Mira", stat), zone: "5" };
+
+    expect(setField(d, "result", result).zone).toBe(zone);
+    expect(clearLast(d)).toMatchObject({ stat, zone: "" });
+  });
 });
 
 describe("kinds of attack and defense", () => {

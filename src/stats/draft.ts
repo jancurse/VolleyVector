@@ -70,12 +70,15 @@ export function setField(d: Draft, field: Field, value: string, detailed = false
     case "result": {
       const auto = d.stat ? resultDef(d.stat, value)?.autoZone : undefined;
       const prevAuto = d.stat ? resultDef(d.stat, d.result)?.autoZone : undefined;
-      const keepReason = touchReasonsFor(d.stat, value).some((r) => r.id === d.reason);
+      const reasons = touchReasonsFor(d.stat, value);
+      const keepReason = reasons.some((r) => r.id === d.reason);
+      // A new stat saves once complete, so its zone waits until an optional reason could be given.
+      const askZone = prevAuto !== undefined || (d.editingId === null && reasons.length > 0);
 
       return {
         ...d,
         result: value,
-        zone: auto ?? (prevAuto !== undefined ? "" : d.zone),
+        zone: auto ?? (askZone ? "" : d.zone),
         reason: keepReason ? d.reason : "",
       };
     }
@@ -108,6 +111,8 @@ export function clearLast(d: Draft): Draft {
   const field = FIELDS[idx - 1];
 
   if (!field) return d;
+  // A zone filled in before the result goes first.
+  if (step === "result" && d.zone) return { ...d, zone: "" };
   // Clearing the result also clears a zone that was filled in automatically.
   if (field === "zone" && d.stat && resultDef(d.stat, d.result)?.autoZone) {
     return { ...d, result: "", zone: "", reason: "" };
