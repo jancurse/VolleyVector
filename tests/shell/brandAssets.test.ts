@@ -3,7 +3,8 @@ import { join } from "node:path";
 
 import { describe, expect, test } from "vitest";
 
-import { faviconSvg, maskableSvg, ogSvg } from "../../scripts/generate-brand-assets";
+import { faviconSvg, ogSvg } from "../../scripts/generate-brand-assets";
+import { maskableSvg } from "../../src/shell/brandMarkSvg";
 
 // The committed brand SVGs are generated from brandMarkGeometry by scripts/generate-brand-assets.ts.
 // Asserting each file equals its builder makes the "generated, never hand-edited" guarantee real: editing
