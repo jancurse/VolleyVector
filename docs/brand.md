@@ -49,3 +49,4 @@ One mark is drawn for several jobs, and every expression is the same drawing at 
 | Share view header                       | `BrandLockup`.                                                          |
 | Link preview (Open Graph)               | The lockup centred on the warm charcoal field.                          |
 | Home screen / installed app             | Warm charcoal tile, full-bleed maskable, via the manifest.              |
+| Touch Draft plugin logo                 | The same tile, drawn into the skill ZIP by `brandMarkSvg.ts`.           |

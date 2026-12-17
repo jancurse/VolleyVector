@@ -4,6 +4,7 @@ import { sameName } from "../gameSets";
 import { sceneText } from "../setDraft";
 import type { AppData } from "../types";
 import type { RosterPlayer } from "../../games/types";
+import { maskableSvg } from "../../shell/brandMarkSvg";
 import rules from "./rules.md?raw";
 import checker from "./check.py?raw";
 import { RELEASE } from "./release";
@@ -41,7 +42,14 @@ export function skillZip(development = false): Uint8Array<ArrayBuffer> {
     skills: "./skills/",
     interface: {
       displayName: "VolleyVector – Touch Draft" + (development ? " (Development)" : ""),
-      shortDescription: description,
+      shortDescription: "Draft touches from match video",
+      longDescription:
+        "For volleyball coaches who record stats in VolleyVector. Watches a match video and drafts your team's touches, with the player, skill and zone where they can be seen. Returns a JSON file to import into a set, where the coach checks every touch.",
+      developerName: "VolleyVector",
+      category: "Data & Analytics",
+      capabilities: [],
+      logo: "./assets/logo.svg",
+      composerIcon: "./assets/logo.svg",
     },
   };
   const front = ["---", "name: " + name, "description: " + description, "---", ""].join("\n");
@@ -49,6 +57,7 @@ export function skillZip(development = false): Uint8Array<ArrayBuffer> {
   return new Uint8Array(
     zipSync({
       ".codex-plugin/plugin.json": strToU8(JSON.stringify(manifest, null, 2)),
+      "assets/logo.svg": strToU8(maskableSvg(512)),
       ["skills/" + name + "/SKILL.md"]: strToU8(front + instructions(development ? "development" : "release")),
       ["skills/" + name + "/check.py"]: strToU8(checker),
     })

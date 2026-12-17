@@ -40,8 +40,16 @@ test.each([false, true])("identifies the VolleyVector plugin and its download (d
     version,
     author: { name: "VolleyVector" },
     skills: "./skills/",
-    interface: { displayName: dev ? "VolleyVector – Touch Draft (Development)" : "VolleyVector – Touch Draft" },
+    interface: {
+      displayName: dev ? "VolleyVector – Touch Draft (Development)" : "VolleyVector – Touch Draft",
+      capabilities: [],
+    },
   });
+  for (const field of ["shortDescription", "longDescription", "developerName", "category"])
+    expect(manifest.interface[field]).toMatch(/\S/);
+  expect(manifest.interface.shortDescription.length).toBeLessThanOrEqual(30);
+  for (const icon of ["logo", "composerIcon"])
+    expect(strFromU8(zip[manifest.interface[icon].replace("./", "")])).toContain("<svg");
 });
 
 test("both packages and the full prompt share rules, examples and a release", () => {
