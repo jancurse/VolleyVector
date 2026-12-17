@@ -24,20 +24,33 @@ export function instructions(variant: "release" | "development" | "standalone"):
   return [header, shared, variant !== "standalone" && check, dev && review].filter(Boolean).join("\n\n");
 }
 
+const pluginName = "volleyvector-touch-draft";
+
+export function skillFilename(development = false): string {
+  return pluginName + "-" + RELEASE + (development ? "-dev." + REVISION : "") + ".zip";
+}
+
 export function skillZip(development = false): Uint8Array<ArrayBuffer> {
   const name = development ? "touch-draft-dev" : "touch-draft";
-  const front = [
-    "---",
-    "name: " + name,
-    "description: Draft volleyball touches and players from match footage for VolleyVector.",
-    "---",
-    "",
-  ].join("\n");
+  const description = "Draft volleyball touches and identify players from match footage for VolleyVector.";
+  const manifest = {
+    name: development ? pluginName + "-dev" : pluginName,
+    version: development ? RELEASE + "-dev." + REVISION : RELEASE,
+    description,
+    author: { name: "VolleyVector" },
+    skills: "./skills/",
+    interface: {
+      displayName: "VolleyVector – Touch Draft" + (development ? " (Development)" : ""),
+      shortDescription: description,
+    },
+  };
+  const front = ["---", "name: " + name, "description: " + description, "---", ""].join("\n");
 
   return new Uint8Array(
     zipSync({
-      [name + "/SKILL.md"]: strToU8(front + instructions(development ? "development" : "release")),
-      [name + "/check.py"]: strToU8(checker),
+      ".codex-plugin/plugin.json": strToU8(JSON.stringify(manifest, null, 2)),
+      ["skills/" + name + "/SKILL.md"]: strToU8(front + instructions(development ? "development" : "release")),
+      ["skills/" + name + "/check.py"]: strToU8(checker),
     })
   );
 }

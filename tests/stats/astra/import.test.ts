@@ -4,7 +4,14 @@ import { expect, test } from "vitest";
 import { renamePlayers } from "../../../src/stats/gameSets";
 import { emptyData, parseImport } from "../../../src/stats/store";
 import { parseTouchDraft, proposedMatch } from "../../../src/stats/astra/import";
-import { coachPrompt, hasRotation, instructions, setContext, skillZip } from "../../../src/stats/astra/instructions";
+import {
+  coachPrompt,
+  hasRotation,
+  instructions,
+  setContext,
+  skillFilename,
+  skillZip,
+} from "../../../src/stats/astra/instructions";
 import { RELEASE } from "../../../src/stats/astra/release";
 import { addMark, dropMarks, withDraft, withoutDraft } from "../../../src/stats/setDraft";
 import { toJson } from "../../../src/stats/exporters";
@@ -22,12 +29,27 @@ const roster: RosterPlayer[] = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Z
   archived: false,
 }));
 
+test.each([false, true])("identifies the VolleyVector plugin and its download (development %s)", (dev) => {
+  const zip = unzipSync(skillZip(dev));
+  const manifest = JSON.parse(strFromU8(zip[".codex-plugin/plugin.json"]));
+  const version = dev ? RELEASE + "-dev.1" : RELEASE;
+
+  expect(skillFilename(dev)).toBe("volleyvector-touch-draft-" + version + ".zip");
+  expect(manifest).toMatchObject({
+    name: dev ? "volleyvector-touch-draft-dev" : "volleyvector-touch-draft",
+    version,
+    author: { name: "VolleyVector" },
+    skills: "./skills/",
+    interface: { displayName: dev ? "VolleyVector – Touch Draft (Development)" : "VolleyVector – Touch Draft" },
+  });
+});
+
 test("both packages and the full prompt share rules, examples and a release", () => {
   const regular = unzipSync(skillZip());
   const dev = unzipSync(skillZip(true));
   const rules = (s: string) => s.split("## Inspect the video")[1].split("## File and self-check")[0];
-  const release = strFromU8(regular["touch-draft/SKILL.md"]);
-  const development = strFromU8(dev["touch-draft-dev/SKILL.md"]);
+  const release = strFromU8(regular["skills/touch-draft/SKILL.md"]);
+  const development = strFromU8(dev["skills/touch-draft-dev/SKILL.md"]);
   const full = coachPrompt("context", true);
 
   expect(rules(full)).toContain("Establish the winner before the reason");
@@ -38,7 +60,8 @@ test("both packages and the full prompt share rules, examples and a release", ()
 
     expect(parseTouchDraft(example, emptyData()).astra).toMatchObject({ variant, release: RELEASE });
   }
-  expect(regular["touch-draft/check.py"]).toEqual(dev["touch-draft-dev/check.py"]);
+  expect(regular["skills/touch-draft/check.py"]).toBeDefined();
+  expect(regular["skills/touch-draft/check.py"]).toEqual(dev["skills/touch-draft-dev/check.py"]);
   expect(release).not.toContain("Review your work");
   expect(development).toContain("Review your work");
   expect(development).toContain("revision 1");
